@@ -26,8 +26,15 @@
 #define MODE_AUTO_PHASE_SIZE         32U
 #define MODE_REPORT_PERIOD_MS        50U
 #define MODE_DUTY_SCALE              0.01f
-#define MODE_KEY_COUNT               4U
+#define MODE_KEY_COUNT               2U
 #define MODE_KEY_DEBOUNCE_SAMPLES    2U
+#define MODE_KEY_MODE_INDEX          0U
+#define MODE_KEY_START_STOP_INDEX    1U
+#define MODE_KEY_IDLE_LEVEL          1U
+#define MODE_KEY_WHEEL_BRINGUP_ENABLE 0U
+#define MODE_KEY_WHEEL_BRINGUP_DUTY_PERCENT 12.0f
+#define MODE_KEY_WHEEL_BRINGUP_MS     800U
+/* PA21 selects Q1/Q2/Q3/Q4; PA22 runs mapped wheel bringup for direction checks. */
 
 typedef struct {
     GPIO_Regs *port;
@@ -39,6 +46,8 @@ typedef struct {
     uint8_t raw_pressed;
     uint8_t stable_pressed;
     uint8_t same_count;
+    uint8_t idle_level;
+    uint8_t idle_initialized;
 } mode_key_state_t;
 
 typedef struct {
@@ -51,6 +60,8 @@ typedef struct {
     uint32_t last_irq_count;
     uint32_t last_event_seq_seen;
     uint8_t  auto_stream_enabled;
+    uint8_t  key_wheel_test_active;
+    TickType_t key_wheel_test_stop_tick;
     mode_key_state_t keys[MODE_KEY_COUNT];
 } test_task_ctx_t;
 
@@ -62,10 +73,8 @@ static uint32_t s_uart1_non_ascii_drop = 0u;
 static uint32_t s_uart1_line_too_long = 0u;
 
 static const mode_key_desc_t k_mode_keys[MODE_KEY_COUNT] = {
-    {GPIO_Switch_Key_1_PORT, GPIO_Switch_Key_1_PIN, "key1"},
-    {GPIO_Switch_Key_2_PORT, GPIO_Switch_Key_2_PIN, "key2"},
-    {GPIO_Switch_Key_3_PORT, GPIO_Switch_Key_3_PIN, "key3"},
-    {GPIO_Switch_Key_4_PORT, GPIO_Switch_Key_4_PIN, "key4"},
+    {GPIO_Switch_PORT, GPIO_Switch_Key_1_PIN, "pa21_mode"},
+    {GPIO_Switch_PORT, GPIO_Switch_Key_2_PIN, "pa22_start_stop"},
 };
 
 static void format_line_bits(uint8_t bits, char out[8])
@@ -857,63 +866,206 @@ static uint8_t read_gpio_level(GPIO_Regs *port, uint32_t pin)
     return (DL_GPIO_readPins(port, pin) != 0u) ? 1u : 0u;
 }
 
-static uint8_t read_switch_pressed(const mode_key_desc_t *key)
+static uint8_t read_switch_level(const mode_key_desc_t *key)
 {
     if (key == NULL) {
         return 0u;
     }
 
-    return (DL_GPIO_readPins(key->port, key->pin) == 0u) ? 1u : 0u;
+    return read_gpio_level(key->port, key->pin);
 }
 
-static app_challenge_t challenge_for_key(uint8_t key_index)
+static void init_key_idle_levels(test_task_ctx_t *ctx)
 {
-    switch (key_index) {
-    case 0u:
-        return APP_CHALLENGE_Q1;
-    case 1u:
+    uint8_t i;
+
+    if (ctx == NULL) {
+        return;
+    }
+
+    for (i = 0u; i < MODE_KEY_COUNT; ++i) {
+        mode_key_state_t *state = &ctx->keys[i];
+
+        state->idle_level = MODE_KEY_IDLE_LEVEL;
+        state->idle_initialized = 1u;
+        state->raw_pressed = 0u;
+        state->stable_pressed = 0u;
+        state->same_count = 0u;
+    }
+}
+
+static uint8_t read_switch_pressed(const mode_key_desc_t *key,
+                                   mode_key_state_t *state)
+{
+    uint8_t level;
+
+    if ((key == NULL) || (state == NULL)) {
+        return 0u;
+    }
+
+    level = read_switch_level(key);
+    if (state->idle_initialized == 0u) {
+        state->idle_level = level;
+        state->idle_initialized = 1u;
+        return 0u;
+    }
+
+    return (level != state->idle_level) ? 1u : 0u;
+}
+
+static app_challenge_t next_challenge(app_challenge_t current)
+{
+    switch (current) {
+    case APP_CHALLENGE_Q1:
         return APP_CHALLENGE_Q2;
-    case 2u:
+    case APP_CHALLENGE_Q2:
         return APP_CHALLENGE_Q3;
-    case 3u:
+    case APP_CHALLENGE_Q3:
         return APP_CHALLENGE_Q4;
+    case APP_CHALLENGE_Q4:
     default:
-        return APP_CHALLENGE_NONE;
+        return APP_CHALLENGE_Q1;
+    }
+}
+
+static uint8_t challenge_is_running(const app_challenge_info_t *challenge)
+{
+    if (challenge == NULL) {
+        return 0u;
+    }
+
+    return (uint8_t)((challenge->status == APP_CHALLENGE_STATUS_ALIGN) ||
+                     (challenge->status == APP_CHALLENGE_STATUS_RUNNING));
+}
+
+static void handle_mode_key_press(void)
+{
+    app_challenge_info_t challenge;
+    app_challenge_t selected;
+
+    app_state_get_challenge(&challenge);
+
+    if (challenge_is_running(&challenge) != 0u) {
+        uart_printf("key mode busy=%s\r\n", app_challenge_name(challenge.active));
+        return;
+    }
+
+    selected = next_challenge(challenge.selected);
+    select_challenge(selected);
+    uart_printf("key mode select=%s\r\n", app_challenge_name(selected));
+}
+
+#if MODE_KEY_WHEEL_BRINGUP_ENABLE
+static uint8_t start_key_wheel_bringup(test_task_ctx_t *ctx,
+                                       app_challenge_t selected)
+{
+    float left_percent = 0.0f;
+    float right_percent = 0.0f;
+
+    if (ctx == NULL) {
+        return 0u;
+    }
+
+    switch (selected) {
+    case APP_CHALLENGE_Q1:
+        left_percent = MODE_KEY_WHEEL_BRINGUP_DUTY_PERCENT;
+        break;
+    case APP_CHALLENGE_Q2:
+        right_percent = MODE_KEY_WHEEL_BRINGUP_DUTY_PERCENT;
+        break;
+    case APP_CHALLENGE_Q3:
+        left_percent = MODE_KEY_WHEEL_BRINGUP_DUTY_PERCENT;
+        right_percent = MODE_KEY_WHEEL_BRINGUP_DUTY_PERCENT;
+        break;
+    case APP_CHALLENGE_Q4:
+        left_percent = -MODE_KEY_WHEEL_BRINGUP_DUTY_PERCENT;
+        right_percent = -MODE_KEY_WHEEL_BRINGUP_DUTY_PERCENT;
+        break;
+    case APP_CHALLENGE_NONE:
+    default:
+        return 0u;
+    }
+
+    apply_wheel_duty_command(left_percent, right_percent);
+    ctx->key_wheel_test_active = 1u;
+    ctx->key_wheel_test_stop_tick =
+        xTaskGetTickCount() + pdMS_TO_TICKS(MODE_KEY_WHEEL_BRINGUP_MS);
+    uart_printf("key wheel_test %s duty=(%.1f,%.1f) ms=%u\r\n",
+                app_challenge_name(selected),
+                left_percent,
+                right_percent,
+                (unsigned)MODE_KEY_WHEEL_BRINGUP_MS);
+    return 1u;
+}
+#endif
+
+static void stop_key_wheel_bringup(test_task_ctx_t *ctx)
+{
+    if (ctx != NULL) {
+        ctx->key_wheel_test_active = 0u;
+    }
+    apply_stop_command();
+}
+
+static void handle_start_stop_key_press(test_task_ctx_t *ctx)
+{
+    app_challenge_info_t challenge;
+
+    if ((ctx != NULL) && (ctx->key_wheel_test_active != 0u)) {
+        stop_key_wheel_bringup(ctx);
+        uart_printf("key wheel_test stop\r\n");
+        return;
+    }
+
+    app_state_get_challenge(&challenge);
+    if (challenge_is_running(&challenge) != 0u) {
+        apply_stop_command();
+        uart_printf("key start_stop stop=%s\r\n", app_challenge_name(challenge.active));
+        return;
+    }
+
+#if MODE_KEY_WHEEL_BRINGUP_ENABLE
+    if (start_key_wheel_bringup(ctx, challenge.selected) != 0u) {
+        return;
+    }
+#endif
+
+    if (start_selected_challenge()) {
+        app_state_get_challenge(&challenge);
+        uart_printf("key start_stop run=%s\r\n",
+                    app_challenge_name(challenge.active));
+    } else {
+        app_state_get_challenge(&challenge);
+        uart_printf("key start_stop blocked: sel=%s\r\n",
+                    app_challenge_name(challenge.selected));
     }
 }
 
 static void handle_key_press(test_task_ctx_t *ctx, uint8_t key_index)
 {
-    app_challenge_info_t challenge;
-    app_challenge_t key_challenge;
-
     (void)ctx;
 
-    app_state_get_challenge(&challenge);
-    key_challenge = challenge_for_key(key_index);
-    if (key_challenge == APP_CHALLENGE_NONE) {
+    switch (key_index) {
+    case MODE_KEY_MODE_INDEX:
+        handle_mode_key_press();
+        break;
+    case MODE_KEY_START_STOP_INDEX:
+        handle_start_stop_key_press(ctx);
+        break;
+    default:
+        break;
+    }
+}
+
+static void update_key_wheel_bringup(test_task_ctx_t *ctx)
+{
+    if ((ctx == NULL) || (ctx->key_wheel_test_active == 0u)) {
         return;
     }
 
-    if ((challenge.status == APP_CHALLENGE_STATUS_ALIGN) ||
-        (challenge.status == APP_CHALLENGE_STATUS_RUNNING)) {
-        uart_printf("%s busy=%s\r\n",
-                    k_mode_keys[key_index].name,
-                    app_challenge_name(challenge.active));
-        return;
-    }
-
-    select_challenge(key_challenge);
-    if (start_selected_challenge()) {
-        app_state_get_challenge(&challenge);
-        uart_printf("%s run=%s\r\n",
-                    k_mode_keys[key_index].name,
-                    app_challenge_name(challenge.active));
-    } else {
-        app_state_get_challenge(&challenge);
-        uart_printf("%s start blocked: sel=%s\r\n",
-                    k_mode_keys[key_index].name,
-                    app_challenge_name(challenge.selected));
+    if ((int32_t)(xTaskGetTickCount() - ctx->key_wheel_test_stop_tick) >= 0) {
+        stop_key_wheel_bringup(ctx);
+        uart_printf("key wheel_test done\r\n");
     }
 }
 
@@ -922,8 +1074,8 @@ static void poll_keys(test_task_ctx_t *ctx)
     uint8_t i;
 
     for (i = 0u; i < MODE_KEY_COUNT; ++i) {
-        uint8_t pressed = read_switch_pressed(&k_mode_keys[i]);
         mode_key_state_t *state = &ctx->keys[i];
+        uint8_t pressed = read_switch_pressed(&k_mode_keys[i], state);
 
         if (pressed == state->raw_pressed) {
             if (state->same_count < 0xFFu) {
@@ -987,9 +1139,32 @@ static void print_line_raw_status(void)
                     (unsigned)LineTracker_GetSensorValue(i));
     }
 
-    uart_printf("lineaux pb18=%u pa15=%u\r\n",
-                (unsigned)read_gpio_level(GPIO_Switch_Key_3_PORT, GPIO_Switch_Key_3_PIN),
+    uart_printf("lineaux key1_pa21=%u key2_pa22=%u led_pa14=%u\r\n",
+                (unsigned)read_gpio_level(GPIO_Switch_PORT, GPIO_Switch_Key_1_PIN),
+                (unsigned)read_gpio_level(GPIO_Switch_PORT, GPIO_Switch_Key_2_PIN),
                 (unsigned)read_gpio_level(GPIO_LED_PIN_1_PORT, GPIO_LED_PIN_1_PIN));
+}
+
+static void print_key_raw_status(const test_task_ctx_t *ctx)
+{
+    uint8_t i;
+
+    if (ctx == NULL) {
+        return;
+    }
+
+    for (i = 0u; i < MODE_KEY_COUNT; ++i) {
+        const mode_key_state_t *state = &ctx->keys[i];
+        uint8_t level = read_switch_level(&k_mode_keys[i]);
+
+        uart_printf("keyraw %s level=%u idle=%u pressed=%u stable=%u same=%u\r\n",
+                    k_mode_keys[i].name,
+                    (unsigned)level,
+                    (unsigned)state->idle_level,
+                    (unsigned)((level != state->idle_level) ? 1u : 0u),
+                    (unsigned)state->stable_pressed,
+                    (unsigned)state->same_count);
+    }
 }
 
 static void print_uart_stats(void)
@@ -1042,8 +1217,8 @@ static void clear_uart_stats(void)
 static void print_help(void)
 {
     uart_printf("test task ready\r\n");
-    uart_printf("keys: key1=q1_run key2=q2_run key3=q3_run key4=q4_run\r\n");
-    uart_printf("cmd: q1 | q2 | q3 | q4 | run | straight[,dist_m[,v_mps]] | line[,v_mps[,dist_m]] | <left%%>,<right%%> | spd,<left_mps>,<right_mps> | twist,<v>,<w> | pid[|l|r],kp,ki,kd[,ff] | showpid | linepol,<0|1> | lineraw | linecfg[,reset|<idx>,<pin>] | uartstat[,clear] | imustat | main | stop | imu[,<ms>] | imuz,<sign> | imus,<sens>\r\n");
+    uart_printf("keys: PA21=select_q1_q4 PA22=start_stop\r\n");
+    uart_printf("cmd: q1 | q2 | q3 | q4 | run | straight[,dist_m[,v_mps]] | line[,v_mps[,dist_m]] | <left%%>,<right%%> | spd,<left_mps>,<right_mps> | twist,<v>,<w> | pid[|l|r],kp,ki,kd[,ff] | showpid | linepol,<0|1> | lineraw | keyraw | linecfg[,reset|<idx>,<pin>] | uartstat[,clear] | imustat | main | stop | imu[,<ms>] | imuz,<sign> | imus,<sens>\r\n");
     uart_printf("auto: auto,on|off | auto,phase,<label> | auto,duty,<l%%>,<r%%> | auto,spd,<l>,<r> | auto,pid | auto,pid,<left|right|both>,kp,ki,kd[,ff] | auto,sample | auto,stop\r\n");
     print_pid_line("left", 0);
     print_pid_line("right", 1);
@@ -1166,7 +1341,7 @@ static void handle_auto_command(test_task_ctx_t *ctx, char *payload)
             }
             return;
         }
-        if ((strcmp(selector, "both") == 0) || (strcmp(selector, "all") == 0)) {
+        if (strcmp(selector, "both") == 0) {
             char *rest = saveptr;
             float values[4];
             unsigned count = 0u;
@@ -1217,6 +1392,10 @@ static void handle_command_line(test_task_ctx_t *ctx, char *line)
     }
     if (strcmp(line, "lineraw") == 0) {
         print_line_raw_status();
+        return;
+    }
+    if (strcmp(line, "keyraw") == 0) {
+        print_key_raw_status(ctx);
         return;
     }
     if (strcmp(line, "uartstat") == 0) {
@@ -1544,6 +1723,7 @@ void test_task(void *arg)
     sanitize_phase_label(ctx.auto_phase, sizeof(ctx.auto_phase), "idle");
     ctx.last_report_tick_ms = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
     ctx.last_irq_count = EncoderHal_GetGpioIrqCount();
+    init_key_idle_levels(&ctx);
 
     uart_rx_init();
     bt_uart_init();
@@ -1552,6 +1732,7 @@ void test_task(void *arg)
 
     for (;;) {
         poll_keys(&ctx);
+        update_key_wheel_bringup(&ctx);
         poll_uart(&ctx);
         poll_bt_uart(&ctx);
         emit_event_if_changed(&ctx);

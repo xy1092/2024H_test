@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUEDC Car · Bring-up Dashboard</title>
+<link rel="stylesheet" href="style.css?v=h4-route-20260524">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-main">NUEDC</span>
+      <span class="brand-sub">CAR · BRING-UP</span>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="overview"><i>⌂</i><span>概览</span></button>
+      <button class="nav-item" data-view="pid"><i>≡</i><span>PID 调参</span></button>
+      <button class="nav-item" data-view="ai"><i>✦</i><span>AI 调试</span></button>
+      <button class="nav-item" data-view="params"><i>⚙</i><span>运行参数</span></button>
+      <button class="nav-item" data-view="logs"><i>▤</i><span>黑匣子</span></button>
+      <button class="nav-item" data-view="debug"><i>⚒</i><span>调试</span></button>
+      <button class="nav-item" data-view="console"><i>›_</i><span>控制台</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="conn-line">
+        <span class="dot" id="conn-dot"></span>
+        <span id="conn-text">未连接</span>
+      </div>
+      <div class="rate-line"><span id="rate-text">0 Hz</span> · <span id="frames-text">0 帧</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- top stat bar -->
+    <header class="topbar">
+      <div class="stat-card">
+        <div class="stat-icon spd">↗</div>
+        <div><div class="stat-label">左轮 meas</div><div class="stat-value" id="stat-l-meas">--</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon spd">↗</div>
+        <div><div class="stat-label">右轮 meas</div><div class="stat-value" id="stat-r-meas">--</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon line">⌇</div>
+        <div><div class="stat-label">循迹 bias</div><div class="stat-value" id="stat-line-bias">--</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon ang">∠</div>
+        <div><div class="stat-label">heading</div><div class="stat-value" id="stat-heading">--</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon mission">◎</div>
+        <div><div class="stat-label">槽位/状态</div><div class="stat-value" id="stat-mission">S- IDLE</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon time">⧗</div>
+        <div><div class="stat-label">运行时间</div><div class="stat-value" id="stat-runtime">0.0 s</div></div>
+      </div>
+    </header>
+
+    <!-- connection bar -->
+    <section class="conn-bar">
+      <span class="conn-label">端口</span>
+      <input id="port-input" type="text" placeholder="socket://192.168.4.1:3333">
+      <span class="conn-label">波特率</span>
+      <input id="baud-input" type="number" value="115200" min="1200" step="100">
+      <button id="btn-connect" class="btn primary">连接</button>
+      <button id="btn-disconnect" class="btn">断开</button>
+      <button id="btn-resume" class="btn ghost">恢复遥测</button>
+      <button id="btn-pause" class="btn ghost">暂停遥测</button>
+      <button id="btn-reset-pid" class="btn ghost">重置积分</button>
+      <span class="hint">默认 · ESP32 透传 socket://192.168.4.1:3333</span>
+    </section>
+
+    <!-- views -->
+    <section class="view view-overview active" data-view="overview">
+      <div class="card run-card">
+        <header class="card-head">
+          <div class="card-title">任务控制 <span class="badge ok" id="run-mode-badge">H1_AB</span></div>
+          <div class="card-actions">
+            <span class="muted" id="run-panel-status">调试面板待命</span>
+          </div>
+        </header>
+        <div class="card-body run-control">
+          <div class="run-main">
+            <div class="mode-switch" role="group" aria-label="任务模式">
+              <button class="mode-btn active" data-mission="1">
+                <span>H1_AB</span>
+                <small>A 到 B 自动行驶</small>
+              </button>
+              <button class="mode-btn" data-mission="2">
+                <span>H2_ABCD</span>
+                <small>A-B-C-D-A 一圈</small>
+              </button>
+              <button class="mode-btn" data-mission="3">
+                <span>H3_ACBDA</span>
+                <small>A-C-B-D-A 一圈</small>
+              </button>
+              <button class="mode-btn" data-mission="4">
+                <span>H4_4LAP</span>
+                <small>A-C-B-D-A 四圈</small>
+              </button>
+            </div>
+            <div class="route-panel">
+              <div class="route-head">
+                <span id="route-title">H1_AB</span>
+                <strong id="route-current">--</strong>
+              </div>
+              <div class="route-strip" id="route-strip"></div>
+              <div class="route-readout">
+                <span>seg: <strong id="route-seg">--</strong></span>
+                <span>lap: <strong id="route-loop">--</strong></span>
+                <span>cm: <strong id="route-cm">--</strong></span>
+                <span>x: <strong id="route-x">--</strong></span>
+                <span>y: <strong id="route-y">--</strong></span>
+              </div>
+            </div>
+          </div>
+          <div class="run-actions">
+            <button id="btn-run-start" class="btn primary">启动</button>
+            <button id="btn-run-stop" class="btn danger">停止</button>
+            <button id="btn-mtest" class="btn">电机脉冲</button>
+          </div>
+          <div class="debug-readout">
+            <span>L PWM: <strong id="motor-out-l">--</strong></span>
+            <span>R PWM: <strong id="motor-out-r">--</strong></span>
+            <span>L d: <strong id="motor-delta-l">--</strong></span>
+            <span>R d: <strong id="motor-delta-r">--</strong></span>
+            <span>STBY: <strong id="motor-stby">--</strong></span>
+            <span>no tick: <strong id="motor-no-tick">--</strong></span>
+            <span class="badge" id="motor-health">IDLE</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-pid">
+        <!-- L -->
+        <article class="card pid-card" data-ch="L">
+          <header class="card-head">
+            <div class="card-title">左轮速度环 <span class="badge spd">L</span></div>
+            <div class="card-actions">
+              <span class="kv"><span class="k">sp</span><span class="v" data-stat="sp">--</span></span>
+              <span class="kv"><span class="k">out</span><span class="v" data-stat="out">--</span></span>
+              <span class="kv"><span class="k">err</span><span class="v" data-stat="err">--</span></span>
+            </div>
+          </header>
+          <div class="card-body pid-body">
+            <div class="gauge-wrap"><canvas class="gauge" data-gauge="L" width="220" height="220"></canvas></div>
+            <div class="trace-wrap"><canvas class="trace" data-trace="L" width="600" height="220"></canvas></div>
+          </div>
+          <footer class="card-foot pid-tune">
+            <label>KP<input type="number" step="any" value="0" data-gain="L:KP"></label>
+            <label>KI<input type="number" step="any" value="0" data-gain="L:KI"></label>
+            <label>KD<input type="number" step="any" value="0" data-gain="L:KD"></label>
+            <button class="btn small primary" data-apply="L">写入</button>
+            <button class="btn small ghost" data-pull="L">读回</button>
+          </footer>
+        </article>
+
+        <!-- R -->
+        <article class="card pid-card" data-ch="R">
+          <header class="card-head">
+            <div class="card-title">右轮速度环 <span class="badge spd">R</span></div>
+            <div class="card-actions">
+              <span class="kv"><span class="k">sp</span><span class="v" data-stat="sp">--</span></span>
+              <span class="kv"><span class="k">out</span><span class="v" data-stat="out">--</span></span>
+              <span class="kv"><span class="k">err</span><span class="v" data-stat="err">--</span></span>
+            </div>
+          </header>
+          <div class="card-body pid-body">
+            <div class="gauge-wrap"><canvas class="gauge" data-gauge="R" width="220" height="220"></canvas></div>
+            <div class="trace-wrap"><canvas class="trace" data-trace="R" width="600" height="220"></canvas></div>
+          </div>
+          <footer class="card-foot pid-tune">
+            <label>KP<input type="number" step="any" value="0" data-gain="R:KP"></label>
+            <label>KI<input type="number" step="any" value="0" data-gain="R:KI"></label>
+            <label>KD<input type="number" step="any" value="0" data-gain="R:KD"></label>
+            <button class="btn small primary" data-apply="R">写入</button>
+            <button class="btn small ghost" data-pull="R">读回</button>
+          </footer>
+        </article>
+
+        <!-- LINE -->
+        <article class="card pid-card" data-ch="LINE">
+          <header class="card-head">
+            <div class="card-title">循迹环 <span class="badge line">LINE</span></div>
+            <div class="card-actions">
+              <span class="kv"><span class="k">bias</span><span class="v" data-stat="meas">--</span></span>
+              <span class="kv"><span class="k">strength</span><span class="v" id="line-strength">--</span></span>
+              <span class="kv"><span class="k">on</span><span class="v" id="line-on">--</span></span>
+            </div>
+          </header>
+          <div class="card-body pid-body line-body">
+            <div class="gauge-wrap">
+              <canvas class="gauge bias" data-gauge="LINE" width="220" height="220"></canvas>
+            </div>
+            <div class="line-viz-wrap">
+              <canvas class="line-viz" id="line-viz" width="600" height="220"></canvas>
+            </div>
+            <div class="trace-wrap">
+              <canvas class="bars" id="line-bars" width="600" height="220"></canvas>
+            </div>
+          </div>
+          <footer class="card-foot pid-tune">
+            <label>KP<input type="number" step="any" value="0" data-gain="LINE:KP"></label>
+            <label>KI<input type="number" step="any" value="0" data-gain="LINE:KI"></label>
+            <label>KD<input type="number" step="any" value="0" data-gain="LINE:KD"></label>
+            <button class="btn small primary" data-apply="LINE">写入</button>
+            <button class="btn small ghost" data-pull="LINE">读回</button>
+          </footer>
+        </article>
+
+        <!-- ANG -->
+        <article class="card pid-card" data-ch="ANG">
+          <header class="card-head">
+            <div class="card-title">角度环 <span class="badge ang">ANG</span></div>
+            <div class="card-actions">
+              <span class="kv"><span class="k">target</span><span class="v" data-stat="sp">--</span></span>
+              <span class="kv"><span class="k">meas</span><span class="v" data-stat="meas">--</span></span>
+              <span class="kv"><span class="k">err</span><span class="v" data-stat="err">--</span></span>
+            </div>
+          </header>
+          <div class="card-body pid-body">
+            <div class="gauge-wrap"><canvas class="gauge heading" data-gauge="ANG" width="220" height="220"></canvas></div>
+            <div class="trace-wrap"><canvas class="trace" data-trace="ANG" width="600" height="220"></canvas></div>
+          </div>
+          <footer class="card-foot pid-tune">
+            <label>KP<input type="number" step="any" value="0" data-gain="ANG:KP"></label>
+            <label>KI<input type="number" step="any" value="0" data-gain="ANG:KI"></label>
+            <label>KD<input type="number" step="any" value="0" data-gain="ANG:KD"></label>
+            <button class="btn small primary" data-apply="ANG">写入</button>
+            <button class="btn small ghost" data-pull="ANG">读回</button>
+          </footer>
+        </article>
+      </div>
+    </section>
+
+    <section class="view view-pid" data-view="pid">
+      <div class="card">
+        <header class="card-head"><div class="card-title">PID 总览（同 概览 页面）</div></header>
+        <div class="card-body"><p class="muted">用 概览 页面调参更直观。本页保留是为了后期分通道大图细看。</p></div>
+      </div>
+    </section>
+
+    <section class="view view-ai" data-view="ai">
+      <div class="card">
+        <header class="card-head">
+          <div class="card-title">AI 调试助手</div>
+          <div class="card-actions">
+            <span class="muted" id="ai-status">等待采样</span>
+          </div>
+        </header>
+        <div class="card-body ai-body">
+          <div class="ai-controls">
+            <label>通道
+              <select id="ai-channel">
+                <option value="LINE">循迹环 LINE</option>
+                <option value="L">左轮速度 L</option>
+                <option value="R">右轮速度 R</option>
+                <option value="L,R">左右速度 L+R</option>
+                <option value="ANG">角度环 ANG</option>
+              </select>
+            </label>
+            <label>AI 引擎
+              <select id="ai-provider">
+                <option value="local">本地规则</option>
+                <option value="claude">Claude Code</option>
+                <option value="codex">Codex</option>
+              </select>
+            </label>
+            <label>采样窗口
+              <input id="ai-seconds" type="number" min="1" max="30" step="1" value="8">
+            </label>
+            <label>步进强度
+              <input id="ai-aggr" type="range" min="0.1" max="1" step="0.1" value="0.5">
+            </label>
+            <label>最大轮数
+              <input id="ai-rounds" type="number" min="1" max="50" step="1" value="12">
+            </label>
+            <button id="btn-ai-analyze" class="btn primary">分析建议</button>
+            <button id="btn-ai-apply" class="btn">应用建议</button>
+            <button id="btn-ai-auto-start" class="btn primary">开始自动</button>
+            <button id="btn-ai-auto-stop" class="btn">停止</button>
+          </div>
+          <div class="ai-auto-strip">
+            <span id="ai-auto-state">自动调试未运行</span>
+            <span id="ai-auto-round">0 / 0 轮</span>
+            <span id="ai-auto-stable">稳定 0 轮</span>
+            <span id="ai-auto-reason"></span>
+          </div>
+          <div id="ai-results" class="ai-results">
+            <div class="muted">连接小车并跑几秒遥测后，点击“分析建议”。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view view-params" data-view="params">
+      <div class="card">
+        <header class="card-head"><div class="card-title">运行参数</div>
+          <div class="card-actions">
+            <button class="btn small ghost" id="btn-cfgdump">读回当前值</button>
+            <button class="btn small primary" id="btn-code-save-defaults">保存到代码</button>
+          </div>
+        </header>
+        <div class="card-body">
+          <div id="params-grid" class="params-grid"></div>
+          <p class="muted">字段会在连接后自动拉取（车端用 <code>$DUMP</code> 回送）。输入新值后点"写入"；确认当前值后可保存到源码默认配置。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="view view-logs" data-view="logs">
+      <div class="card">
+        <header class="card-head"><div class="card-title">RAM 黑匣子</div>
+          <div class="card-actions"><span id="bb-status" class="muted">未导出</span></div>
+        </header>
+        <div class="card-body log-grid">
+          <button class="btn" data-log="enable">开启 LOG</button>
+          <button class="btn" data-log="disable">停止 LOG</button>
+          <button class="btn" data-log="clear">清空</button>
+          <button class="btn primary" data-log="dump">导出</button>
+          <button class="btn" id="btn-bb-save">保存 CSV</button>
+        </div>
+      </div>
+      <div class="card">
+        <header class="card-head"><div class="card-title">CSV 日志</div></header>
+        <div class="card-body"><div class="muted" id="csv-path">尚未连接</div></div>
+      </div>
+    </section>
+
+    <section class="view view-debug" data-view="debug">
+      <div class="card">
+        <header class="card-head">
+          <div class="card-title">七路循迹灯 <span class="badge line" id="line-led-state">OFFLINE</span></div>
+          <div class="card-actions">
+            <span class="kv"><span class="k">bias</span><span class="v" id="line-led-bias">--</span></span>
+            <span class="kv"><span class="k">strength</span><span class="v" id="line-led-strength">--</span></span>
+          </div>
+        </header>
+        <div class="card-body">
+          <div class="line-led-board" id="line-led-board" aria-label="七路循迹灯">
+            <div class="line-led" data-line-led="6"><span class="lamp"></span><strong>LINE6</strong><small>PA27</small><em>0</em></div>
+            <div class="line-led" data-line-led="5"><span class="lamp"></span><strong>LINE5</strong><small>PA26</small><em>0</em></div>
+            <div class="line-led" data-line-led="4"><span class="lamp"></span><strong>LINE4</strong><small>PA25</small><em>0</em></div>
+            <div class="line-led" data-line-led="3"><span class="lamp"></span><strong>LINE3</strong><small>PA24</small><em>0</em></div>
+            <div class="line-led" data-line-led="2"><span class="lamp"></span><strong>LINE2</strong><small>PA7</small><em>0</em></div>
+            <div class="line-led" data-line-led="1"><span class="lamp"></span><strong>LINE1</strong><small>PB18</small><em>0</em></div>
+            <div class="line-led" data-line-led="0"><span class="lamp"></span><strong>LINE0</strong><small>PB19</small><em>0</em></div>
+          </div>
+          <p class="muted">这里模拟循迹模块板载灯：白底时灯亮，压到黑线时灯灭；灭灯的通道会标出 BLACK。line_inv 只影响算法黑白判断。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <header class="card-head">
+          <div class="card-title">死区扫描 · 直接 PWM 输出</div>
+          <div class="card-actions"><span class="muted">直接接管 PWM，hold_ms 到期会自动停</span></div>
+        </header>
+        <div class="card-body">
+          <div class="debug-grid">
+            <label>左轮 PWM (0-1000)
+              <input id="duty-l" type="range" min="0" max="1000" step="1" value="0">
+              <input id="duty-l-num" type="number" min="0" max="1000" step="1" value="0">
+            </label>
+            <label>右轮 PWM (0-1000)
+              <input id="duty-r" type="range" min="0" max="1000" step="1" value="0">
+              <input id="duty-r-num" type="number" min="0" max="1000" step="1" value="0">
+            </label>
+            <label>看门狗 hold_ms
+              <input id="duty-hold" type="number" min="200" max="60000" step="100" value="5000">
+            </label>
+            <div class="debug-actions">
+              <button id="btn-duty-apply" class="btn primary">应用</button>
+              <button id="btn-duty-stop" class="btn">停止</button>
+              <button id="btn-duty-refresh" class="btn ghost">续约</button>
+            </div>
+          </div>
+          <p class="muted">操作流程：从 0 逐步加滑块（每次 +10），观察左/右编码器 meas 何时开始变化，那一刻 PWM 就是该轮的死区。把数值填到下方"死区前馈"。</p>
+          <div class="debug-readout">
+            <span>L meas: <strong id="duty-l-meas">--</strong></span>
+            <span>R meas: <strong id="duty-r-meas">--</strong></span>
+            <span>L PWM: <strong id="duty-motor-out-l">--</strong></span>
+            <span>R PWM: <strong id="duty-motor-out-r">--</strong></span>
+            <span>STBY: <strong id="duty-motor-stby">--</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <header class="card-head">
+          <div class="card-title">底盘公共参数</div>
+        </header>
+        <div class="card-body">
+          <div class="debug-grid">
+            <label>灰度极性 line_inv
+              <input id="cfg-line-inv" type="number" min="0" max="1" step="1" value="0">
+            </label>
+            <label>左右差速 trim
+              <input id="cfg-trim" type="number" min="-0.5" max="0.5" step="0.01" value="0">
+            </label>
+            <label>左轮死区前馈 dead_L
+              <input id="cfg-dead-L" type="number" min="0" max="500" step="1" value="0">
+            </label>
+            <label>右轮死区前馈 dead_R
+              <input id="cfg-dead-R" type="number" min="0" max="500" step="1" value="0">
+            </label>
+            <label>自检超时 timeout
+              <input id="cfg-timeout" type="number" min="0" max="240000" step="1000" value="180000">
+            </label>
+            <div class="debug-actions">
+              <button id="btn-debug-cfg-apply" class="btn primary">写入</button>
+            </div>
+          </div>
+          <p class="muted">这些参数是当前底层自检固件实际注册的 $CFGSET 项，写入后可用 $DUMP 回读。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="view view-console" data-view="console">
+      <div class="card console-card">
+        <header class="card-head"><div class="card-title">原始消息 / 自定义命令</div>
+          <div class="card-actions">
+            <button class="btn small ghost" id="btn-clear-log">清屏</button>
+          </div>
+        </header>
+        <div class="card-body">
+          <pre id="console-out" class="console"></pre>
+          <form id="cmd-form" class="cmd-row">
+            <input id="cmd-input" type="text" placeholder="s / x / $CFGSET,h1_pwm,520 / $DUMP">
+            <button class="btn primary" type="submit">发送</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="app.js?v=h4-panel-20260524"></script>
+</body>
+</html>

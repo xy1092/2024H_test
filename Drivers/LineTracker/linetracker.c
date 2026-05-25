@@ -16,6 +16,15 @@ static LineSensorLogic_t s_sensor_logic = LINE_SENSOR_BLACK_HIGH_DEFAULT
     ? LINE_SENSOR_BLACK_HIGH
     : LINE_SENSOR_BLACK_LOW;
 
+#define LINE_SENSOR_FILTER_MAX_SCORE  3U
+#define LINE_SENSOR_FILTER_ON_SCORE   2U
+#define LINE_SENSOR_FILTER_OFF_SCORE  0U
+#define LINE_SENSOR_POSITION_EMA_ALPHA 0.60f
+
+static uint8_t s_sensor_filter_score[LINE_SENSOR_COUNT];
+static uint8_t s_sensor_filtered_value[LINE_SENSOR_COUNT];
+static float s_line_position_ema;
+
 // 传感器权重数组（用于位置计算）
 static const int16_t sensorWeights[LINE_SENSOR_COUNT] = {
     SENSOR_WEIGHT_0, SENSOR_WEIGHT_1, SENSOR_WEIGHT_2, SENSOR_WEIGHT_3,
@@ -31,25 +40,23 @@ typedef struct {
 } line_pin_desc_t;
 
 static const line_pin_desc_t k_default_sensor_pins[LINE_SENSOR_COUNT] = {
-    {GPIO_TRM_PIN_OUT7_PORT, GPIO_TRM_PIN_OUT7_PIN, GPIO_TRM_PIN_OUT7_IOMUX, "pa25"},
-    {GPIO_TRM_PIN_OUT6_PORT, GPIO_TRM_PIN_OUT6_PIN, GPIO_TRM_PIN_OUT6_IOMUX, "pb25"},
-    {GPIO_TRM_PIN_OUT5_PORT, GPIO_TRM_PIN_OUT5_PIN, GPIO_TRM_PIN_OUT5_IOMUX, "pb20"},
-    {GPIO_TRM_PIN_OUT4_PORT, GPIO_TRM_PIN_OUT4_PIN, GPIO_TRM_PIN_OUT4_IOMUX, "pa14"},
-    {GPIO_TRM_PIN_OUT3_PORT, GPIO_TRM_PIN_OUT3_PIN, GPIO_TRM_PIN_OUT3_IOMUX, "pa16"},
-    {GPIO_TRM_PIN_OUT2_PORT, GPIO_TRM_PIN_OUT2_PIN, GPIO_TRM_PIN_OUT2_IOMUX, "pb17"},
-    {GPIO_TRM_PIN_OUT1_PORT, GPIO_TRM_PIN_OUT1_PIN, GPIO_TRM_PIN_OUT1_IOMUX, "pb19"},
+    {GPIO_TRM_PIN_OUT7_PORT, GPIO_TRM_PIN_OUT7_PIN, GPIO_TRM_PIN_OUT7_IOMUX, "pb19"},
+    {GPIO_TRM_PIN_OUT6_PORT, GPIO_TRM_PIN_OUT6_PIN, GPIO_TRM_PIN_OUT6_IOMUX, "pb18"},
+    {GPIO_TRM_PIN_OUT5_PORT, GPIO_TRM_PIN_OUT5_PIN, GPIO_TRM_PIN_OUT5_IOMUX, "pa7"},
+    {GPIO_TRM_PIN_OUT4_PORT, GPIO_TRM_PIN_OUT4_PIN, GPIO_TRM_PIN_OUT4_IOMUX, "pa24"},
+    {GPIO_TRM_PIN_OUT3_PORT, GPIO_TRM_PIN_OUT3_PIN, GPIO_TRM_PIN_OUT3_IOMUX, "pa25"},
+    {GPIO_TRM_PIN_OUT2_PORT, GPIO_TRM_PIN_OUT2_PIN, GPIO_TRM_PIN_OUT2_IOMUX, "pa26"},
+    {GPIO_TRM_PIN_OUT1_PORT, GPIO_TRM_PIN_OUT1_PIN, GPIO_TRM_PIN_OUT1_IOMUX, "pa27"},
 };
 
 static const line_pin_desc_t k_named_pins[] = {
-    {GPIO_TRM_PIN_OUT1_PORT, GPIO_TRM_PIN_OUT1_PIN, GPIO_TRM_PIN_OUT1_IOMUX, "pb19"},
-    {GPIO_TRM_PIN_OUT2_PORT, GPIO_TRM_PIN_OUT2_PIN, GPIO_TRM_PIN_OUT2_IOMUX, "pb17"},
-    {GPIO_TRM_PIN_OUT3_PORT, GPIO_TRM_PIN_OUT3_PIN, GPIO_TRM_PIN_OUT3_IOMUX, "pa16"},
-    {GPIO_TRM_PIN_OUT4_PORT, GPIO_TRM_PIN_OUT4_PIN, GPIO_TRM_PIN_OUT4_IOMUX, "pa14"},
-    {GPIO_TRM_PIN_OUT5_PORT, GPIO_TRM_PIN_OUT5_PIN, GPIO_TRM_PIN_OUT5_IOMUX, "pb20"},
-    {GPIO_TRM_PIN_OUT6_PORT, GPIO_TRM_PIN_OUT6_PIN, GPIO_TRM_PIN_OUT6_IOMUX, "pb25"},
-    {GPIO_TRM_PIN_OUT7_PORT, GPIO_TRM_PIN_OUT7_PIN, GPIO_TRM_PIN_OUT7_IOMUX, "pa25"},
-    {GPIO_Switch_Key_3_PORT, GPIO_Switch_Key_3_PIN, GPIO_Switch_Key_3_IOMUX, "pb18"},
-    {GPIO_LED_PIN_1_PORT, GPIO_LED_PIN_1_PIN, GPIO_LED_PIN_1_IOMUX, "pa15"},
+    {GPIO_TRM_PIN_OUT1_PORT, GPIO_TRM_PIN_OUT1_PIN, GPIO_TRM_PIN_OUT1_IOMUX, "pa27"},
+    {GPIO_TRM_PIN_OUT2_PORT, GPIO_TRM_PIN_OUT2_PIN, GPIO_TRM_PIN_OUT2_IOMUX, "pa26"},
+    {GPIO_TRM_PIN_OUT3_PORT, GPIO_TRM_PIN_OUT3_PIN, GPIO_TRM_PIN_OUT3_IOMUX, "pa25"},
+    {GPIO_TRM_PIN_OUT4_PORT, GPIO_TRM_PIN_OUT4_PIN, GPIO_TRM_PIN_OUT4_IOMUX, "pa24"},
+    {GPIO_TRM_PIN_OUT5_PORT, GPIO_TRM_PIN_OUT5_PIN, GPIO_TRM_PIN_OUT5_IOMUX, "pa7"},
+    {GPIO_TRM_PIN_OUT6_PORT, GPIO_TRM_PIN_OUT6_PIN, GPIO_TRM_PIN_OUT6_IOMUX, "pb18"},
+    {GPIO_TRM_PIN_OUT7_PORT, GPIO_TRM_PIN_OUT7_PIN, GPIO_TRM_PIN_OUT7_IOMUX, "pb19"},
 };
 
 static line_pin_desc_t s_sensor_pins[LINE_SENSOR_COUNT];
@@ -108,6 +115,42 @@ static void line_copy_default_mapping(void)
 #endif
 }
 
+static void line_reset_filter(void)
+{
+    memset(s_sensor_filter_score, 0, sizeof(s_sensor_filter_score));
+    memset(s_sensor_filtered_value, 0, sizeof(s_sensor_filtered_value));
+    s_line_position_ema = 0.0f;
+}
+
+static uint8_t line_filter_sensor(uint8_t index, uint8_t sample)
+{
+    uint8_t score;
+
+    if (index >= LINE_SENSOR_COUNT) {
+        return 0u;
+    }
+
+    score = s_sensor_filter_score[index];
+    if (sample != 0u) {
+        if (score < LINE_SENSOR_FILTER_MAX_SCORE) {
+            ++score;
+        }
+    } else if (score > 0u) {
+        --score;
+    }
+    s_sensor_filter_score[index] = score;
+
+    if (s_sensor_filtered_value[index] != 0u) {
+        if (score <= LINE_SENSOR_FILTER_OFF_SCORE) {
+            s_sensor_filtered_value[index] = 0u;
+        }
+    } else if (score >= LINE_SENSOR_FILTER_ON_SCORE) {
+        s_sensor_filtered_value[index] = 1u;
+    }
+
+    return s_sensor_filtered_value[index];
+}
+
 /**
  * @brief 初始化循迹传感器
  */
@@ -117,6 +160,7 @@ void LineTracker_Init(void)
 
     // 清空数据结构
     memset(&g_lineTracker, 0, sizeof(LineTracker_t));
+    line_reset_filter();
     line_copy_default_mapping();
 
     // 七路模块可能出现开漏/弱驱动或单路悬空，重新施加上拉使空闲态稳定。
@@ -143,6 +187,7 @@ void LineTracker_ReadSensors_Interrupt(void)
     // 读取每个传感器的值
     for (i = 0; i < LINE_SENSOR_COUNT; i++) {
         uint8_t raw_level = line_read_raw_level(&s_sensor_pins[i]);
+        uint8_t normalized_value;
 
         g_lineTracker.rawSensorValue[i] = raw_level;
         if (raw_level != 0u) {
@@ -150,10 +195,11 @@ void LineTracker_ReadSensors_Interrupt(void)
         }
 
         if (s_sensor_logic == LINE_SENSOR_BLACK_HIGH) {
-            g_lineTracker.sensorValue[i] = raw_level;
+            normalized_value = raw_level;
         } else {
-            g_lineTracker.sensorValue[i] = raw_level ? 0u : 1u;
+            normalized_value = raw_level ? 0u : 1u;
         }
+        g_lineTracker.sensorValue[i] = line_filter_sensor(i, normalized_value);
         
         // 更新位图
         if (g_lineTracker.sensorValue[i]) {
@@ -168,11 +214,22 @@ void LineTracker_ReadSensors_Interrupt(void)
  */
 void LineTracker_ReadSensors(void)
 {
+    int16_t raw_position;
+
     // 使用中断版本的读取函数
     LineTracker_ReadSensors_Interrupt();
     
     // 计算线位置
-    g_lineTracker.linePosition = LineTracker_GetLinePosition();
+    raw_position = LineTracker_GetLinePosition();
+    if (g_lineTracker.activeSensorCount > 0u) {
+        s_line_position_ema =
+            (LINE_SENSOR_POSITION_EMA_ALPHA * (float)raw_position) +
+            ((1.0f - LINE_SENSOR_POSITION_EMA_ALPHA) * s_line_position_ema);
+        g_lineTracker.linePosition =
+            (int16_t)((s_line_position_ema >= 0.0f)
+                          ? (s_line_position_ema + 0.5f)
+                          : (s_line_position_ema - 0.5f));
+    }
     
     // 确定线状态
     g_lineTracker.lineState = LineTracker_GetLineState();
@@ -333,6 +390,7 @@ void LineTracker_SetSensorLogic(LineSensorLogic_t logic)
     }
 
     s_sensor_logic = logic;
+    line_reset_filter();
     printf("LineTracker: logic=%s\n", LineTracker_GetSensorLogicName());
 }
 

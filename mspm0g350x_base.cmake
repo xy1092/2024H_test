@@ -36,8 +36,15 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 #######################
 set(SYSCONFIG_PATH  ${CMAKE_SOURCE_DIR}/SysConfig)
 
-# 这一行要看你用SDK的安装路径去更改，改成你用的SDK的路径
-set(MSPM0_SDK_PATH  $ENV{HOME}/ti/mspm0_sdk_2_10_00_04/)
+if(DEFINED ENV{MSPM0_SDK_ROOT})
+    set(MSPM0_SDK_PATH "$ENV{MSPM0_SDK_ROOT}")
+elseif(EXISTS "$ENV{HOME}/ti/mspm0_sdk_2_10_00_04/source/ti/devices/msp/msp.h")
+    set(MSPM0_SDK_PATH "$ENV{HOME}/ti/mspm0_sdk_2_10_00_04")
+elseif(EXISTS "$ENV{HOME}/ti/mspm0_sdk_2_10_00_04/mspm0_sdk_2_10_00_04/source/ti/devices/msp/msp.h")
+    set(MSPM0_SDK_PATH "$ENV{HOME}/ti/mspm0_sdk_2_10_00_04/mspm0_sdk_2_10_00_04")
+else()
+    set(MSPM0_SDK_PATH "$ENV{HOME}/ti/mspm0_sdk_2_10_00_04")
+endif()
 
 #######################
 # 设置编译选项

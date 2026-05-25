@@ -16,27 +16,23 @@
 | ---- | ---- |
 | arm-none-eabi-gcc | 14.2.0（`/usr/bin`） |
 | CMake | ≥ 3.30（Ninja 生成器） |
-| MSPM0 SDK | `~/ti/mspm0_sdk_2_10_00_04/` |
-| SysConfig CLI | `/opt/ccstudio/ccs/utils/sysconfig_1.26.0/sysconfig_cli.sh` |
-| DSLite | `/opt/ccstudio/ccs/ccs_base/DebugServer/bin/DSLite` |
+| MSPM0 SDK | 自动探测 `~/ti/mspm0_sdk_2_10_00_04/...`，可用 `MSPM0_SDK_ROOT` 覆盖 |
+| SysConfig CLI | 自动探测 CCS 安装，可用 `SYSCFG_CLI` 覆盖 |
+| DSLite | 自动探测 CCS 安装，可用 `DS_LITE_BIN` 覆盖 |
 
 ## 构建 / 产物
 
 ```sh
 # 1. 改动 SysConfig 后重新生成 ti_msp_dl_config.* + linker
-bash /opt/ccstudio/ccs/utils/sysconfig_1.26.0/sysconfig_cli.sh \
-    --product ~/ti/mspm0_sdk_2_10_00_04/.metadata/product.json \
-    --device MSPM0G3507 --package "LQFP-64(PM)" --compiler gcc \
-    --script SysConfig/mspm0-school-2026.syscfg \
-    --output SysConfig
+./scripts/dev/syscfg.sh
 
 # 2. 配置 + 编译
-cmake -S . -B build -GNinja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-cmake --build build
+./scripts/dev/build.sh configure
+./scripts/dev/build.sh build
 
 # 3. 导出 hex / bin
-cmake --build build --target hex
-cmake --build build --target bin
+./scripts/dev/build.sh target hex
+./scripts/dev/build.sh target bin
 ```
 
 产物：
@@ -67,16 +63,36 @@ cmake --build build --target bin
 
 ## SysConfig 范围
 
-首版 `.syscfg` 只保留：
+当前 `.syscfg` 按本车接线保留：
 
 - `PWM_MOTOR`
 - `TIMER_CALC`
-- `GPIO_ENCODER`
+- `GPIO_ENCODER_A`
+- `GPIO_ENCODER_B`
 - `I2C_MPU6050`
-- `I2C_OLED`
 - `UART0`
 - 循迹相关 GPIO
 - LED / Key GPIO
+- 预留 GPIO（MPU_INT / US_TRIG / US_ECHO）
+
+## 本车引脚
+
+| 功能 | 引脚 |
+| ---- | ---- |
+| 左电机 PWM / AIN1 / AIN2 | PA8 / PB2 / PB3 |
+| 右电机 PWM / BIN1 / BIN2 | PA9 / PB8 / PB9 |
+| TB6612 STBY | PB6 |
+| 左编码器 A/B | PA0 / PA1 |
+| 右编码器 A/B | PB20 / PB24 |
+| 循迹 OUT1..OUT7 | PA27, PA26, PA25, PA24, PA7, PB18, PB19 |
+| I2C MPU6050 | SDA PA16, SCL PA17 |
+| MPU6050 INT | PA15 |
+| 按键 MODE / START_STOP | PA21 / PA22 |
+| LED / 蜂鸣器 | PA18 / PB7 |
+| UART0 调试 TX/RX | PA10 / PA11 |
+| 超声波 TRIG/ECHO | PA12 / PA13 |
+
+PA8/PA9 已用于电机 PWM，PB14/PB15/PB16/PB17 保留给 SPI Flash，不再启用原来的 UART1/UART2。
 
 ## VS Code
 

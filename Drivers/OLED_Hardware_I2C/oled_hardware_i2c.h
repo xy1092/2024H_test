@@ -2,7 +2,7 @@
  * SysConfig Configuration Steps:
  *   I2C:
  *     1. Add an I2C module.
- *     2. Name it as "I2C_OLED".
+ *     2. Name it as "I2C_MPU6050" and share that bus with the OLED.
  *     3. Check the box "Enable Controller Mode".
  *     4. Set "Standard Bus Speed" to "Fast Mode (400kHz)". (optional)
  *     5. Set the pins according to your needs.

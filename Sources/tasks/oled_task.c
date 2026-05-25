@@ -129,9 +129,10 @@ void oled_task(void *arg)
         } else if (snapshot.challenge.action == APP_PHASE_ACTION_GAP_TRAVERSE) {
             snprintf(line3,
                      sizeof(line3),
-                     "H:%+4d Y:%+4d",
-                     round_to_int(snapshot.challenge.heading_error_deg),
-                     round_to_int(snapshot.feedback.yaw_deg));
+                     "W:%+3d B:%02X D:%u",
+                     round_to_int(snapshot.command.w_radps * 100.0f),
+                     (unsigned)snapshot.feedback.line_bits,
+                     (unsigned)snapshot.feedback.line_detected);
         } else if (snapshot.challenge.action == APP_PHASE_ACTION_ARC_TRACK) {
             snprintf(line3,
                      sizeof(line3),
@@ -148,8 +149,9 @@ void oled_task(void *arg)
         } else {
             snprintf(line3,
                      sizeof(line3),
-                     "EV:%s",
-                     app_event_name(snapshot.challenge.last_event));
+                     "V:%+3d/%+3dcm",
+                     round_to_int(snapshot.feedback.left_speed_mps * 100.0f),
+                     round_to_int(snapshot.feedback.right_speed_mps * 100.0f));
         }
 
         pad_text_line(line0, sizeof(line0));

@@ -8,7 +8,7 @@
 
 /*
  * Historical name: this module used to drive BT24 BLE.
- * It now owns UART1 / CMSIS-DAP VCOM command RX and mirrored debug TX.
+ * This car build keeps the API but does not allocate an extra UART.
  */
 #define BT_RX_BUFFER_SIZE 128u
 
@@ -21,6 +21,10 @@ static volatile uint8_t s_initialized = 0u;
 
 void bt_uart_init(void)
 {
+#if !defined(UART_DBG_INST)
+    s_initialized = 1u;
+    return;
+#else
     if (s_initialized != 0u) {
         return;
     }
@@ -37,10 +41,14 @@ void bt_uart_init(void)
                             DL_UART_INTERRUPT_OVERRUN_ERROR);
     NVIC_EnableIRQ(UART_DBG_INST_INT_IRQN);
     s_initialized = 1u;
+#endif
 }
 
 void bt_uart_irq_handler(void)
 {
+#if !defined(UART_DBG_INST)
+    return;
+#else
     DL_UART_IIDX pending;
 
     do {
@@ -72,6 +80,7 @@ void bt_uart_irq_handler(void)
             break;
         }
     } while (pending != DL_UART_IIDX_NO_INTERRUPT);
+#endif
 }
 
 int bt_uart_get_char(char *ch)
@@ -91,9 +100,13 @@ void bt_uart_send(const uint8_t *data, uint32_t len)
         return;
     }
 
+#if defined(UART_DBG_INST)
     for (uint32_t i = 0u; i < len; i++) {
         DL_UART_transmitDataBlocking(UART_DBG_INST, data[i]);
     }
+#else
+    (void)data;
+#endif
 }
 
 void bt_uart_send_str(const char *str)

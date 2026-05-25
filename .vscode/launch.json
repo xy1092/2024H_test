@@ -2,6 +2,21 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "CMSIS-DAP Debug (OpenOCD)",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "openocd",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/build/mspm0_school_2026.elf",
+      "runToEntryPoint": "main",
+      "configFiles": [
+        "${workspaceFolder}/.vscode/openocd.cfg"
+      ],
+      "armToolchainPath": "/usr/bin",
+      "gdbPath": "/usr/bin/arm-none-eabi-gdb",
+      "preLaunchTask": "build"
+    },
+    {
       "name": "J-Link Debug",
       "type": "cortex-debug",
       "request": "launch",
@@ -13,7 +28,7 @@
       "executable": "${workspaceFolder}/build/mspm0_school_2026.elf",
       "armToolchainPath": "/usr/bin",
       "gdbPath": "/usr/bin/arm-none-eabi-gdb",
-      "serverpath": "/usr/bin/JLinkGDBServer",
+      "serverpath": "/home/xy/下载/JLink_Linux_V938_x86_64/JLinkGDBServerCLExe",
       "serverArgs": [
         "-speed",
         "4000",
@@ -36,7 +51,7 @@
       "executable": "${workspaceFolder}/build/mspm0_school_2026.elf",
       "armToolchainPath": "/usr/bin",
       "gdbPath": "/usr/bin/arm-none-eabi-gdb",
-      "serverpath": "/usr/bin/JLinkGDBServer",
+      "serverpath": "/home/xy/下载/JLink_Linux_V938_x86_64/JLinkGDBServerCLExe",
       "serverArgs": [
         "-speed",
         "4000",
@@ -66,21 +81,6 @@
         "load",
         "monitor reset halt"
       ]
-    },
-    {
-      "name": "CMSIS-DAP Debug (OpenOCD)",
-      "type": "cortex-debug",
-      "request": "launch",
-      "servertype": "openocd",
-      "cwd": "${workspaceFolder}",
-      "executable": "${workspaceFolder}/build/mspm0_school_2026.elf",
-      "runToEntryPoint": "main",
-      "configFiles": [
-        "${workspaceFolder}/.vscode/openocd.cfg"
-      ],
-      "armToolchainPath": "/usr/bin",
-      "gdbPath": "/usr/bin/arm-none-eabi-gdb",
-      "preLaunchTask": "build"
     }
   ]
 }

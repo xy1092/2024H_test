@@ -2,6 +2,7 @@ logs/
 tools/__pycache__/
 build/
 .venv/
+.venv-pid/
 cc-export.txt
 .worktrees/
 archive/vendor/

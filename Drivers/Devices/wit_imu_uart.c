@@ -82,16 +82,21 @@ void WitImuUart_Init(void)
     s_rx_tail = 0u;
     memset(&s_latest, 0, sizeof(s_latest));
 
+#if defined(UART_IMU_INST)
     DL_UART_Main_setRXFIFOThreshold(UART_IMU_INST, DL_UART_RX_FIFO_LEVEL_1_4_FULL);
     DL_UART_enableInterrupt(UART_IMU_INST,
                             DL_UART_INTERRUPT_RX |
                             DL_UART_INTERRUPT_RX_TIMEOUT_ERROR |
                             DL_UART_INTERRUPT_OVERRUN_ERROR);
     NVIC_EnableIRQ(UART_IMU_INST_INT_IRQN);
+#endif
 }
 
 void WitImuUart_IrqHandler(void)
 {
+#if !defined(UART_IMU_INST)
+    return;
+#else
     DL_UART_IIDX pending;
 
     do {
@@ -124,6 +129,7 @@ void WitImuUart_IrqHandler(void)
             break;
         }
     } while (pending != DL_UART_IIDX_NO_INTERRUPT);
+#endif
 }
 
 uint8_t WitImuUart_ReadLatest(wit_imu_sample_t *sample)

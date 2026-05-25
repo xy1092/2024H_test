@@ -17,19 +17,36 @@
 #define MAIN_M_PER_COUNT                  ((2.0f * MAIN_PI * MAIN_WHEEL_RADIUS_M) / MAIN_ENCODER_PPR)
 #define MAIN_ALIGN_SPEED_THRESHOLD_MPS    0.03f
 #define MAIN_ALIGN_STABLE_MS              400U
-#define MAIN_GAP_CRUISE_SPEED_MPS         0.68f
-#define MAIN_GAP_END_SPEED_MPS            0.40f
-#define MAIN_GAP_D_EXIT_SPEED_MPS         0.30f
+#define MAIN_GAP_CRUISE_SPEED_MPS         0.30f
 #define MAIN_GAP_D_CENTER_CONFIRM_MS      60U
 #define MAIN_GAP_D_CENTER_POS_MAX         10
 #define MAIN_GAP_BD_D_CONFIRM_MS          30U
 #define MAIN_GAP_BD_D_POS_MAX             24
-#define MAIN_GAP_D_CENTER_W_SCALE         0.24f
-#define MAIN_GAP_D_CENTER_W_LIMIT_RADPS   0.35f
-#define MAIN_GAP_ARC_FALLBACK_MARGIN_M    0.08f
-#define MAIN_GAP_BD_ARC_FALLBACK_MARGIN_M (-0.02f)
-#define MAIN_GAP_ARC_FALLBACK_SPEED_MPS   0.20f
-#define MAIN_GAP_W_LIMIT_RADPS            1.70f
+#define MAIN_GAP_W_LIMIT_RADPS            0.60f
+#define MAIN_Q3_GAP_BD_ENTRY_PULL_MS      650U
+#define MAIN_Q3_GAP_BD_ENTRY_PULL_SPEED_MPS 0.16f
+#define MAIN_Q3_GAP_BD_ENTRY_PULL_W_RADPS (1.34f)
+#define MAIN_Q4_GAP_BD_ENTRY_PULL_MS      650U
+#define MAIN_Q4_GAP_BD_ENTRY_PULL_SPEED_MPS 0.16f
+#define MAIN_Q4_GAP_BD_ENTRY_PULL_W_RADPS (1.34f)
+#define MAIN_Q4_GAP_AC_ENTRY_PULL_MS      650U
+#define MAIN_Q4_GAP_AC_ENTRY_PULL_SPEED_MPS 0.16f
+#define MAIN_Q4_GAP_AC_ENTRY_PULL_W_RADPS (-1.34f)
+#define MAIN_Q4_GAP_ENTRY_PULL_MIN_MS     180U
+#define MAIN_Q4_GAP_AC_ENTRY_PULL_MIN_MS  420U
+#define MAIN_Q4_GAP_ENTRY_PULL_ABORT_POS_MIN 18
+#define MAIN_Q3Q4_GAP_ENTRY_CLEAR_MS      80U
+#define MAIN_Q3Q4_GAP_ENTRY_CLEAR_W_SCALE 1.00f
+#define MAIN_Q3Q4_GAP_ENTRY_CLEAR_SPEED_MPS 0.14f
+#define MAIN_Q3Q4_GAP_LINE_CATCH_W_SCALE  0.80f
+#define MAIN_Q3Q4_GAP_LINE_CATCH_SPEED_MPS 0.12f
+#define MAIN_Q4_GAP_AC_LAP_INNER_W_RADPS  (0.080f)
+#define MAIN_Q4_GAP_BD_LAP_INNER_W_RADPS  (-0.030f)
+#define MAIN_Q4_GAP_AC_LAP_INNER_STEP_W_RADPS (0.032f)
+#define MAIN_Q4_GAP_BD_LAP_INNER_STEP_W_RADPS (-0.014f)
+#define MAIN_Q4_GAP_LAP3_BIAS_SCALE       0.80f
+#define MAIN_Q4_GAP_LAP4_BIAS_SCALE       1.25f
+#define MAIN_Q4_GAP_AC_LAP4_BIAS_SCALE    1.00f
 #define MAIN_BASIC_STRAIGHT_DEFAULT_DISTANCE_M 0.50f
 #define MAIN_BASIC_STRAIGHT_DEFAULT_SPEED_MPS  0.25f
 #define MAIN_BASIC_STRAIGHT_END_SPEED_MPS      0.10f
@@ -41,39 +58,86 @@
 #define MAIN_BASIC_MAX_SPEED_MPS               0.70f
 #define MAIN_BASIC_LINE_W_LIMIT_RADPS          2.20f
 // Positive line controller output currently steers opposite to the installed sensor/chassis orientation.
-#define MAIN_LINE_STEER_SIGN                   (-1.0f)
+#define MAIN_LINE_STEER_SIGN                   (1.0f)
+#define MAIN_ARC_RIGHT_TRIM_W_RADPS            (-0.030f)
+#define MAIN_ARC_BC_RIGHT_TRIM_W_RADPS         (-0.075f)
 // Positive chassis w produces negative IMU yaw on the current hardware.
 #define MAIN_HEADING_STEER_SIGN                (-1.0f)
-#define MAIN_ARC_W_LIMIT_RADPS            1.80f
+#define MAIN_Q3_GAP_AC_W_SCALE            0.45f
+#define MAIN_ARC_W_LIMIT_RADPS            0.85f
+#define MAIN_ARC_PROFILE_W_LIMIT_MAX_RADPS 2.05f
 #define MAIN_ARC_SEARCH_SPEED_MPS         0.12f
-#define MAIN_ARC_SEARCH_W_RADPS           1.10f
+#define MAIN_ARC_SEARCH_W_RADPS           0.40f
+#define MAIN_ARC_Q3_SEARCH_W_RADPS        0.80f
+#define MAIN_ARC_Q3_ENTRY_PULL_SPEED_MPS  0.00f
+#define MAIN_ARC_Q4_ENTRY_PULL_SPEED_MPS  0.11f
+#define MAIN_ARC_Q3_ENTRY_PULL_CB_MS      420U
+#define MAIN_ARC_Q3_ENTRY_PULL_CB_W_RADPS (1.30f)
+#define MAIN_ARC_Q3_ENTRY_PULL_DA_MS      480U
+#define MAIN_ARC_Q3_ENTRY_PULL_DA_W_RADPS (-1.45f)
+#define MAIN_ARC_Q4_ENTRY_PULL_CB_MS      520U
+#define MAIN_ARC_Q4_ENTRY_PULL_CB_W_RADPS (0.95f)
+#define MAIN_ARC_Q4_ENTRY_PULL_DA_MS      560U
+#define MAIN_ARC_Q4_ENTRY_PULL_DA_W_RADPS (-1.05f)
+#define MAIN_ARC_SHORT_LOST_HOLD_MS       80U
+#define MAIN_ARC_Q3_SHORT_LOST_HOLD_MS    180U
+#define MAIN_ARC_SHORT_LOST_W_SCALE       0.10f
+#define MAIN_ARC_SHORT_LOST_W_LIMIT_RADPS 0.10f
+#define MAIN_ARC_Q3_SHORT_LOST_W_SCALE    0.75f
+#define MAIN_ARC_Q3_SHORT_LOST_W_LIMIT_RADPS 0.95f
+#define MAIN_ARC_SHORT_LOST_HOLD_POS_MAX  12
+#define MAIN_ARC_Q3_SHORT_LOST_HOLD_POS_MAX 34
+#define MAIN_ARC_CB_ENTRY_BASE_W_BOOST  0.00f
+#define MAIN_ARC_CB_ENTRY_BOOST_MS      650U
+#define MAIN_ARC_CB_LINE_GAIN             1.55f
+#define MAIN_ARC_CB_LINE_EDGE_BOOST_MAX   1.28f
+#define MAIN_ARC_Q3_LINE_GAIN             3.45f
+#define MAIN_ARC_Q3_LINE_EDGE_BOOST_MAX   2.35f
+#define MAIN_ARC_Q3Q4_MIN_CURVE_W_RADPS   0.12f
+#define MAIN_ARC_Q3Q4_EDGE_MIN_CURVE_W_RADPS 1.05f
 #define MAIN_ARC_FAST_ERROR_THRESHOLD     8
 #define MAIN_ARC_MEDIUM_ERROR_THRESHOLD   18
 #define MAIN_ARC_MAX_ERROR_THRESHOLD      30
-#define MAIN_ARC_EDGE_BOOST_THRESHOLD     18
+#define MAIN_ARC_EDGE_BOOST_THRESHOLD     14
 #define MAIN_ARC_EDGE_BOOST_MAX_SCALE     1.15f
 #define MAIN_ARC_ENTRY_HOLD_DISTANCE_M    0.10f
 #define MAIN_ARC_ENTRY_RAMP_END_M         0.25f
 #define MAIN_ARC_ENTRY_START_SPEED_MPS    0.28f
 #define MAIN_ARC_ENTRY_DA_START_SPEED_MPS 0.24f
-#define MAIN_ARC_ENTRY_W_LIMIT_RADPS      1.00f
+#define MAIN_ARC_ENTRY_W_LIMIT_RADPS      0.28f
+#define MAIN_ARC_Q3_ENTRY_W_LIMIT_RADPS   1.55f
+#define MAIN_ARC_ENTRY_W_RAMP_END_MS      900U
 #define MAIN_ARC_EXIT_HEADING_TOL_DEG     8.0f
 #define MAIN_ARC_EXIT_OVERRUN_TOL_DEG     14.0f
 #define MAIN_ARC_EXIT_ALIGN_SPEED_MPS     0.10f
-#define MAIN_ARC_EXIT_ALIGN_W_LIMIT_RADPS 1.25f
-#define MAIN_ARC_CB_EXIT_ALIGN_SPEED_MPS  0.24f
-#define MAIN_ARC_CB_EXIT_ALIGN_W_LIMIT_RADPS 2.53f
+#define MAIN_ARC_EXIT_ALIGN_W_LIMIT_RADPS 0.60f
+#define MAIN_ARC_CB_EXIT_ALIGN_SPEED_MPS  0.16f
+#define MAIN_ARC_CB_EXIT_ALIGN_W_LIMIT_RADPS 0.45f
 #define MAIN_ARC_Q4_A_EXIT_ALIGN_SPEED_MPS 0.24f
-#define MAIN_ARC_Q4_A_EXIT_ALIGN_W_LIMIT_RADPS 2.53f
-#define MAIN_ARC_EXIT_MAX_OVERRUN_M       0.12f
-#define MAIN_FINAL_A_ALIGN_START_M        1.15f
-#define MAIN_FINAL_A_ALIGN_SPEED_MPS      0.18f
+#define MAIN_ARC_Q4_A_EXIT_ALIGN_W_LIMIT_RADPS 0.80f
+#define MAIN_ARC_EXIT_MIN_TRACK_MS        1200U
+#define MAIN_ARC_BC_EXIT_MIN_TRACK_MS     3200U
+#define MAIN_ARC_EXIT_ALIGN_FALLBACK_MS   900U
+#define MAIN_ARC_CB_EXIT_YAW_MIN_DEG      80.0f
+#define MAIN_ARC_CB_EXIT_TIMEOUT_MS       2600U
+#define MAIN_ARC_Q3_EXIT_YAW_MIN_DEG      80.0f
+#define MAIN_ARC_Q3_EXIT_TIMEOUT_MS       2600U
+#define MAIN_ARC_Q3Q4_EXIT_MIN_TRACK_MS   650U
+#define MAIN_ARC_Q3Q4_LINE_STABLE_MS      120U
+#define MAIN_ARC_Q3Q4_LINE_STABLE_POS_MAX 24
+#define MAIN_ARC_Q3Q4_UNSTABLE_SEARCH_W_RADPS 1.05f
+#define MAIN_ARC_Q3Q4_UNSTABLE_SEARCH_SPEED_MPS 0.10f
+#define MAIN_ARC_Q3Q4_WIDE_LINE_COUNT_MIN 4U
+#define MAIN_ARC_Q3Q4_WIDE_ENTRY_W_RADPS  1.20f
+#define MAIN_ARC_Q3Q4_WIDE_ENTRY_SPEED_MPS 0.08f
+#define MAIN_FINAL_A_ALIGN_START_MS       8500U
+#define MAIN_FINAL_A_ALIGN_SPEED_MPS      0.08f
 #define MAIN_FINAL_A_ALIGN_W_LIMIT_RADPS  0.35f
-#define MAIN_FINAL_A_EXIT_MIN_DISTANCE_M  1.16f
-#define MAIN_FINAL_A_EXIT_MAX_DISTANCE_M  1.34f
+#define MAIN_FINAL_A_EXIT_MIN_MS          7500U
+#define MAIN_FINAL_A_EXIT_MAX_MS          13000U
 #define MAIN_FINAL_A_EXIT_YAW_MIN_DEG     155.0f
 #define MAIN_FINAL_A_COMPENSATE_M         0.000f
-#define MAIN_REACQUIRE_CONFIRM_MS         40U
+#define MAIN_REACQUIRE_CONFIRM_MS         20U
 #define MAIN_V_ACCEL_MPS2                 2.8f
 #define MAIN_V_DECEL_MPS2                 2.2f
 // Field geometry angles are math-positive; the installed WT101 yaw sign is opposite.
@@ -102,6 +166,7 @@ typedef struct {
     float    inner_bias_w_radps;
     float    edge_boost_max_scale;
     float    w_limit_radps;
+    float    base_w_radps;
     uint16_t lost_confirm_ms;
     int8_t   inner_bias_sign;
 } arc_profile_t;
@@ -127,11 +192,13 @@ typedef struct {
     uint16_t         align_stable_ms;
     uint16_t         line_seen_ms;
     uint16_t         line_missing_ms;
+    uint16_t         arc_line_stable_ms;
     uint8_t          gap_left_line;
     uint8_t          arc_has_seen_line;
     int32_t          phase_start_left_count;
     int32_t          phase_start_right_count;
     float            arc_last_error;
+    float            arc_last_w_radps;
     float            current_v_mps;
     float            phase_distance_m;
     float            target_distance_m;
@@ -143,7 +210,13 @@ typedef struct {
     float            hold_heading_deg;
     float            heading_error_deg;
     float            target_speed_mps;
+    uint32_t         phase_elapsed_ms;
+    uint32_t         arc_entry_pull_elapsed_ms;
+    uint32_t         gap_entry_pull_elapsed_ms;
     uint8_t          final_a_compensating;
+    uint8_t          arc_entry_pull_done;
+    uint8_t          arc_entry_pull_started;
+    uint8_t          gap_entry_pull_done;
     app_main_state_t state;
 } main_task_ctx_t;
 
@@ -152,9 +225,9 @@ static const arc_profile_t k_arc_profile_bc = {
     .min_exit_m = 1.08f,
     .front_end_m = 0.32f,
     .rear_start_m = 0.86f,
-    .speed_front_mps = 0.74f,
-    .speed_mid_mps = 0.60f,
-    .speed_rear_mps = 0.39f,
+    .speed_front_mps = 0.18f,
+    .speed_mid_mps = 0.17f,
+    .speed_rear_mps = 0.14f,
     .turn_scale_front = 1.00f,
     .turn_scale_mid = 1.08f,
     .turn_scale_rear = 1.20f,
@@ -163,7 +236,8 @@ static const arc_profile_t k_arc_profile_bc = {
     .inner_bias_w_radps = 0.30f,
     .edge_boost_max_scale = MAIN_ARC_EDGE_BOOST_MAX_SCALE,
     .w_limit_radps = MAIN_ARC_W_LIMIT_RADPS,
-    .lost_confirm_ms = 70u,
+    .base_w_radps = -0.32f,
+    .lost_confirm_ms = 90u,
     .inner_bias_sign = -1,
 };
 
@@ -172,9 +246,9 @@ static const arc_profile_t k_arc_profile_cb = {
     .min_exit_m = 1.07f,
     .front_end_m = 0.28f,
     .rear_start_m = 0.88f,
-    .speed_front_mps = 0.62f,
-    .speed_mid_mps = 0.52f,
-    .speed_rear_mps = 0.34f,
+    .speed_front_mps = 0.16f,
+    .speed_mid_mps = 0.15f,
+    .speed_rear_mps = 0.12f,
     .turn_scale_front = 0.94f,
     .turn_scale_mid = 1.02f,
     .turn_scale_rear = 1.10f,
@@ -182,7 +256,8 @@ static const arc_profile_t k_arc_profile_cb = {
     .inner_bias_full_m = 1.06f,
     .inner_bias_w_radps = 0.18f,
     .edge_boost_max_scale = 1.06f,
-    .w_limit_radps = 1.50f,
+    .w_limit_radps = 1.25f,
+    .base_w_radps = 0.66f,
     .lost_confirm_ms = 90u,
     .inner_bias_sign = 1,
 };
@@ -192,9 +267,9 @@ static const arc_profile_t k_arc_profile_da_q2 = {
     .min_exit_m = 1.05f,
     .front_end_m = 0.30f,
     .rear_start_m = 0.90f,
-    .speed_front_mps = 0.72f,
-    .speed_mid_mps = 0.62f,
-    .speed_rear_mps = 0.41f,
+    .speed_front_mps = 0.18f,
+    .speed_mid_mps = 0.17f,
+    .speed_rear_mps = 0.14f,
     .turn_scale_front = 1.00f,
     .turn_scale_mid = 1.05f,
     .turn_scale_rear = 1.14f,
@@ -203,7 +278,8 @@ static const arc_profile_t k_arc_profile_da_q2 = {
     .inner_bias_w_radps = 0.22f,
     .edge_boost_max_scale = MAIN_ARC_EDGE_BOOST_MAX_SCALE,
     .w_limit_radps = MAIN_ARC_W_LIMIT_RADPS,
-    .lost_confirm_ms = 60u,
+    .base_w_radps = -0.32f,
+    .lost_confirm_ms = 90u,
     .inner_bias_sign = 1,
 };
 
@@ -212,9 +288,9 @@ static const arc_profile_t k_arc_profile_da_q3q4 = {
     .min_exit_m = 1.05f,
     .front_end_m = 0.30f,
     .rear_start_m = 0.90f,
-    .speed_front_mps = 0.62f,
-    .speed_mid_mps = 0.52f,
-    .speed_rear_mps = 0.34f,
+    .speed_front_mps = 0.16f,
+    .speed_mid_mps = 0.15f,
+    .speed_rear_mps = 0.12f,
     .turn_scale_front = 0.92f,
     .turn_scale_mid = 1.00f,
     .turn_scale_rear = 1.08f,
@@ -222,7 +298,8 @@ static const arc_profile_t k_arc_profile_da_q3q4 = {
     .inner_bias_full_m = 1.08f,
     .inner_bias_w_radps = 0.14f,
     .edge_boost_max_scale = 1.06f,
-    .w_limit_radps = 1.50f,
+    .w_limit_radps = 2.30f,
+    .base_w_radps = -1.02f,
     .lost_confirm_ms = 90u,
     .inner_bias_sign = 1,
 };
@@ -285,6 +362,17 @@ static int16_t absi16(int16_t value)
         return (int16_t)-value;
     }
     return value;
+}
+
+static uint8_t count_line_bits(uint8_t bits)
+{
+    uint8_t count = 0u;
+
+    while (bits != 0u) {
+        count = (uint8_t)(count + (bits & 1u));
+        bits >>= 1u;
+    }
+    return count;
 }
 
 static float lerpf(float start, float end, float t)
@@ -454,42 +542,10 @@ static float select_arc_speed_limit(float base_speed_mps, float line_error)
     return base_speed_mps;
 }
 
-static float select_edge_boost(const arc_profile_t *profile, float line_error)
-{
-    float abs_error = absf(line_error);
-    float max_scale;
-
-    if (profile == NULL) {
-        return 1.0f;
-    }
-
-    max_scale = profile->edge_boost_max_scale;
-
-    if (abs_error <= (float)MAIN_ARC_EDGE_BOOST_THRESHOLD) {
-        return 1.0f;
-    }
-    if (abs_error >= (float)MAIN_ARC_MAX_ERROR_THRESHOLD) {
-        return max_scale;
-    }
-
-    return lerpf(1.0f,
-                 max_scale,
-                 (abs_error - (float)MAIN_ARC_EDGE_BOOST_THRESHOLD) /
-                     (float)(MAIN_ARC_MAX_ERROR_THRESHOLD - MAIN_ARC_EDGE_BOOST_THRESHOLD));
-}
-
 static float select_gap_speed(const phase_descriptor_t *phase, float phase_distance_m)
 {
-    float remaining_m = phase->nominal_distance_m - phase_distance_m;
-
-    if (remaining_m <= 0.18f) {
-        return MAIN_GAP_END_SPEED_MPS;
-    }
-    if (remaining_m < 0.40f) {
-        return lerpf(MAIN_GAP_END_SPEED_MPS,
-                     MAIN_GAP_CRUISE_SPEED_MPS,
-                     clampf((remaining_m - 0.18f) / 0.22f, 0.0f, 1.0f));
-    }
+    (void)phase;
+    (void)phase_distance_m;
     return MAIN_GAP_CRUISE_SPEED_MPS;
 }
 
@@ -511,6 +567,33 @@ static uint8_t phase_is_arc_track(const phase_descriptor_t *phase)
                : 0u;
 }
 
+static uint8_t phase_is_q3q4_arc(const phase_descriptor_t *phase)
+{
+    return ((phase != NULL) &&
+            ((phase->phase == APP_CHALLENGE_PHASE_ARC_CB) ||
+             ((phase->phase == APP_CHALLENGE_PHASE_ARC_DA) &&
+              (phase->arc_profile == &k_arc_profile_da_q3q4))))
+               ? 1u
+               : 0u;
+}
+
+static uint8_t phase_is_q3q4_gap(const main_task_ctx_t *ctx,
+                                 const phase_descriptor_t *phase)
+{
+    return ((ctx != NULL) &&
+            (phase != NULL) &&
+            ((ctx->challenge_active == APP_CHALLENGE_Q3) ||
+             (ctx->challenge_active == APP_CHALLENGE_Q4)) &&
+            (phase->action == APP_PHASE_ACTION_GAP_TRAVERSE) &&
+            ((phase->phase == APP_CHALLENGE_PHASE_GAP_BD) ||
+             ((ctx->challenge_active == APP_CHALLENGE_Q4) &&
+              (ctx->sequence_index == 1u) &&
+              (ctx->lap_index > 1u) &&
+              (phase->phase == APP_CHALLENGE_PHASE_GAP_AC))))
+               ? 1u
+               : 0u;
+}
+
 static uint8_t phase_is_final_a_arc(const phase_descriptor_t *phase,
                                     const phase_descriptor_t *next_phase)
 {
@@ -524,42 +607,16 @@ static uint8_t phase_is_final_a_arc(const phase_descriptor_t *phase,
                : 0u;
 }
 
-static float select_gap_arc_fallback_margin_m(const phase_descriptor_t *phase,
-                                              const phase_descriptor_t *next_phase)
+static uint32_t select_arc_exit_min_track_ms(const phase_descriptor_t *phase,
+                                             const phase_descriptor_t *next_phase)
 {
-    if ((phase != NULL) &&
-        (next_phase != NULL) &&
-        (phase->phase == APP_CHALLENGE_PHASE_GAP_BD) &&
-        (next_phase->phase == APP_CHALLENGE_PHASE_ARC_DA)) {
-        return MAIN_GAP_BD_ARC_FALLBACK_MARGIN_M;
+    if (phase_is_final_a_arc(phase, next_phase) != 0u) {
+        return MAIN_FINAL_A_EXIT_MIN_MS;
     }
-    return MAIN_GAP_ARC_FALLBACK_MARGIN_M;
-}
-
-static uint8_t gap_arc_encoder_fallback_ready(const phase_descriptor_t *phase,
-                                              const phase_descriptor_t *next_phase,
-                                              float phase_distance_m)
-{
-    if ((phase == NULL) || (phase_is_arc_track(next_phase) == 0u)) {
-        return 0u;
+    if ((phase != NULL) && (phase->phase == APP_CHALLENGE_PHASE_ARC_BC)) {
+        return MAIN_ARC_BC_EXIT_MIN_TRACK_MS;
     }
-
-    return (phase_distance_m >=
-            (phase->nominal_distance_m +
-             select_gap_arc_fallback_margin_m(phase, next_phase)))
-               ? 1u
-               : 0u;
-}
-
-static uint8_t gap_arc_encoder_fallback_window(const phase_descriptor_t *phase,
-                                               const phase_descriptor_t *next_phase,
-                                               float phase_distance_m)
-{
-    if ((phase == NULL) || (phase_is_arc_track(next_phase) == 0u)) {
-        return 0u;
-    }
-
-    return (phase_distance_m >= phase->nominal_distance_m) ? 1u : 0u;
+    return MAIN_ARC_EXIT_MIN_TRACK_MS;
 }
 
 static uint16_t select_gap_d_confirm_ms(const phase_descriptor_t *phase)
@@ -586,39 +643,6 @@ static uint8_t feedback_is_centered_for_d_exit(const phase_descriptor_t *phase,
             (absi16(feedback->line_position) <= select_gap_d_pos_max(phase)))
                ? 1u
                : 0u;
-}
-
-static void apply_gap_d_exit_centering(const phase_descriptor_t *phase,
-                                       line_controller_t *line_controller,
-                                       const chassis_feedback_t *feedback,
-                                       chassis_command_t *command)
-{
-    float control_w;
-
-    if ((phase_requires_centered_d_exit(phase) == 0u) ||
-        (feedback == NULL) ||
-        (line_controller == NULL) ||
-        (command == NULL)) {
-        return;
-    }
-
-    if (feedback->line_detected == 0u) {
-        LineController_Reset(line_controller);
-        return;
-    }
-
-    control_w = LineController_Update(line_controller,
-                                      (float)feedback->line_position,
-                                      feedback->line_bits,
-                                      feedback->line_detected,
-                                      MAIN_DT_S);
-    control_w = apply_line_steer_sign(control_w * MAIN_GAP_D_CENTER_W_SCALE);
-    control_w = clampf(control_w,
-                       -MAIN_GAP_D_CENTER_W_LIMIT_RADPS,
-                       MAIN_GAP_D_CENTER_W_LIMIT_RADPS);
-    command->w_radps = clampf(command->w_radps + control_w,
-                              -MAIN_GAP_W_LIMIT_RADPS,
-                              MAIN_GAP_W_LIMIT_RADPS);
 }
 
 static float select_basic_straight_speed(float target_speed_mps, float remaining_m)
@@ -685,20 +709,9 @@ static float apply_arc_entry_speed_limit(const phase_descriptor_t *phase,
                   lerpf(entry_speed_mps, zone_speed_mps, clampf(t, 0.0f, 1.0f)));
 }
 
-static float select_arc_turn_scale(const arc_profile_t *profile, float phase_distance_m)
-{
-    if (phase_distance_m < profile->front_end_m) {
-        return profile->turn_scale_front;
-    }
-    if (phase_distance_m < profile->rear_start_m) {
-        return profile->turn_scale_mid;
-    }
-    return profile->turn_scale_rear;
-}
-
 static float apply_arc_entry_w_limit(const arc_profile_t *profile,
                                      float w_radps,
-                                     float phase_distance_m)
+                                     uint32_t phase_elapsed_ms)
 {
     float limit_radps;
     float profile_limit_radps;
@@ -707,32 +720,26 @@ static float apply_arc_entry_w_limit(const arc_profile_t *profile,
     profile_limit_radps = (profile != NULL) ? profile->w_limit_radps : MAIN_ARC_W_LIMIT_RADPS;
     profile_limit_radps = clampf(profile_limit_radps,
                                  MAIN_ARC_ENTRY_W_LIMIT_RADPS,
-                                 MAIN_ARC_W_LIMIT_RADPS);
+                                 MAIN_ARC_PROFILE_W_LIMIT_MAX_RADPS);
 
-    if (phase_distance_m >= MAIN_ARC_ENTRY_RAMP_END_M) {
+    if (phase_elapsed_ms >= MAIN_ARC_ENTRY_W_RAMP_END_MS) {
         return clampf(w_radps, -profile_limit_radps, profile_limit_radps);
     }
 
-    if (phase_distance_m <= MAIN_ARC_ENTRY_HOLD_DISTANCE_M) {
-        limit_radps = MAIN_ARC_ENTRY_W_LIMIT_RADPS;
-    } else {
-        t = (phase_distance_m - MAIN_ARC_ENTRY_HOLD_DISTANCE_M) /
-            (MAIN_ARC_ENTRY_RAMP_END_M - MAIN_ARC_ENTRY_HOLD_DISTANCE_M);
-        limit_radps = lerpf(MAIN_ARC_ENTRY_W_LIMIT_RADPS,
-                            profile_limit_radps,
-                            clampf(t, 0.0f, 1.0f));
-    }
-
+    t = (float)phase_elapsed_ms / (float)MAIN_ARC_ENTRY_W_RAMP_END_MS;
+    limit_radps = lerpf(MAIN_ARC_ENTRY_W_LIMIT_RADPS,
+                        profile_limit_radps,
+                        clampf(t, 0.0f, 1.0f));
     return clampf(w_radps, -limit_radps, limit_radps);
 }
 
 static float apply_final_a_speed_limit(const phase_descriptor_t *phase,
                                        const phase_descriptor_t *next_phase,
                                        float target_speed_mps,
-                                       float phase_distance_m)
+                                       uint32_t phase_elapsed_ms)
 {
     if ((phase_is_final_a_arc(phase, next_phase) == 0u) ||
-        (phase_distance_m < MAIN_FINAL_A_ALIGN_START_M)) {
+        (phase_elapsed_ms < MAIN_FINAL_A_ALIGN_START_MS)) {
         return target_speed_mps;
     }
 
@@ -763,6 +770,44 @@ static float get_arc_yaw_delta_deg(const main_task_ctx_t *ctx,
     return absf(wrap_angle_deg(feedback->yaw_deg - ctx->arc_entry_yaw_deg));
 }
 
+static uint8_t q3q4_arc_exit_ready(const main_task_ctx_t *ctx,
+                                   const phase_descriptor_t *phase,
+                                   const chassis_feedback_t *feedback)
+{
+    float yaw_delta_deg = 0.0f;
+    float yaw_min_deg = MAIN_ARC_Q3_EXIT_YAW_MIN_DEG;
+
+    if ((ctx == NULL) || (phase_is_q3q4_arc(phase) == 0u) || (feedback == NULL)) {
+        return 0u;
+    }
+    if (ctx->phase_elapsed_ms < MAIN_ARC_Q3Q4_EXIT_MIN_TRACK_MS) {
+        return 0u;
+    }
+    if (ctx->arc_line_stable_ms < MAIN_ARC_Q3Q4_LINE_STABLE_MS) {
+        return 0u;
+    }
+    if (ctx->line_missing_ms < phase->arc_profile->lost_confirm_ms) {
+        return 0u;
+    }
+
+    if (phase->phase == APP_CHALLENGE_PHASE_ARC_CB) {
+        yaw_min_deg = MAIN_ARC_CB_EXIT_YAW_MIN_DEG;
+    }
+
+    if ((feedback->imu_ready != 0u) && (feedback->imu_stable != 0u)) {
+        yaw_delta_deg = get_arc_yaw_delta_deg(ctx, feedback);
+        if (yaw_delta_deg >= yaw_min_deg) {
+            return 1u;
+        }
+    }
+
+    if (phase->phase == APP_CHALLENGE_PHASE_ARC_CB) {
+        return (ctx->phase_elapsed_ms >= MAIN_ARC_CB_EXIT_TIMEOUT_MS) ? 1u : 0u;
+    }
+
+    return (ctx->phase_elapsed_ms >= MAIN_ARC_Q3_EXIT_TIMEOUT_MS) ? 1u : 0u;
+}
+
 static uint8_t final_a_exit_gate_ready(const main_task_ctx_t *ctx,
                                        const phase_descriptor_t *phase,
                                        const chassis_feedback_t *feedback)
@@ -781,30 +826,16 @@ static uint8_t final_a_exit_gate_ready(const main_task_ctx_t *ctx,
         return 0u;
     }
 
-    if (ctx->phase_distance_m < MAIN_FINAL_A_EXIT_MIN_DISTANCE_M) {
-        return 0u;
-    }
-
     yaw_delta_deg = get_arc_yaw_delta_deg(ctx, feedback);
     if (yaw_delta_deg >= MAIN_FINAL_A_EXIT_YAW_MIN_DEG) {
         return 1u;
     }
 
-    return (ctx->phase_distance_m >= MAIN_FINAL_A_EXIT_MAX_DISTANCE_M) ? 1u : 0u;
-}
-
-static float get_arc_inner_bias_w(const arc_profile_t *profile, float phase_distance_m)
-{
-    float t;
-
-    if ((profile == NULL) || (phase_distance_m <= profile->inner_bias_start_m)) {
-        return 0.0f;
+    if (ctx->phase_elapsed_ms < MAIN_FINAL_A_EXIT_MIN_MS) {
+        return 0u;
     }
 
-    t = (phase_distance_m - profile->inner_bias_start_m) /
-        (profile->inner_bias_full_m - profile->inner_bias_start_m);
-    t = clampf(t, 0.0f, 1.0f);
-    return (float)profile->inner_bias_sign * profile->inner_bias_w_radps * t;
+    return (ctx->phase_elapsed_ms >= MAIN_FINAL_A_EXIT_MAX_MS) ? 1u : 0u;
 }
 
 static float apply_line_steer_sign(float w_radps)
@@ -815,6 +846,263 @@ static float apply_line_steer_sign(float w_radps)
 static float apply_heading_steer_sign(float w_radps)
 {
     return MAIN_HEADING_STEER_SIGN * w_radps;
+}
+
+static float select_arc_right_trim_w(const phase_descriptor_t *phase)
+{
+    if ((phase != NULL) && (phase->phase == APP_CHALLENGE_PHASE_ARC_BC)) {
+        return MAIN_ARC_BC_RIGHT_TRIM_W_RADPS;
+    }
+    return MAIN_ARC_RIGHT_TRIM_W_RADPS;
+}
+
+static float select_arc_base_w(const phase_descriptor_t *phase,
+                               float phase_distance_m,
+                               uint32_t phase_elapsed_ms)
+{
+    float base_w_radps;
+
+    (void)phase_distance_m;
+    if ((phase_is_q3q4_arc(phase) == 0u) || (phase->arc_profile == NULL)) {
+        return 0.0f;
+    }
+
+    base_w_radps = phase->arc_profile->base_w_radps;
+    if ((phase->phase == APP_CHALLENGE_PHASE_ARC_CB) &&
+        (phase_elapsed_ms < MAIN_ARC_CB_ENTRY_BOOST_MS)) {
+        base_w_radps += MAIN_ARC_CB_ENTRY_BASE_W_BOOST;
+    }
+
+    return base_w_radps;
+}
+
+static float select_arc_line_gain(const phase_descriptor_t *phase, float line_error)
+{
+    float abs_error;
+    float gain;
+    float edge_boost_max;
+
+    if (phase_is_q3q4_arc(phase) == 0u) {
+        return 1.0f;
+    }
+
+    if (phase->phase == APP_CHALLENGE_PHASE_ARC_CB) {
+        gain = MAIN_ARC_CB_LINE_GAIN;
+        edge_boost_max = MAIN_ARC_CB_LINE_EDGE_BOOST_MAX;
+    } else {
+        gain = MAIN_ARC_Q3_LINE_GAIN;
+        edge_boost_max = MAIN_ARC_Q3_LINE_EDGE_BOOST_MAX;
+    }
+
+    abs_error = absf(line_error);
+    if (abs_error <= (float)MAIN_ARC_EDGE_BOOST_THRESHOLD) {
+        return gain;
+    }
+    if (abs_error >= (float)MAIN_ARC_MAX_ERROR_THRESHOLD) {
+        return gain * edge_boost_max;
+    }
+
+    return gain *
+           lerpf(1.0f,
+                 edge_boost_max,
+                 (abs_error - (float)MAIN_ARC_EDGE_BOOST_THRESHOLD) /
+                     (float)(MAIN_ARC_MAX_ERROR_THRESHOLD - MAIN_ARC_EDGE_BOOST_THRESHOLD));
+}
+
+static float select_arc_entry_w_start_limit(const phase_descriptor_t *phase)
+{
+    return (phase_is_q3q4_arc(phase) != 0u)
+               ? MAIN_ARC_Q3_ENTRY_W_LIMIT_RADPS
+               : MAIN_ARC_ENTRY_W_LIMIT_RADPS;
+}
+
+static uint8_t select_q3q4_arc_entry_pull(const main_task_ctx_t *ctx,
+                                          const phase_descriptor_t *phase,
+                                          uint32_t *duration_ms,
+                                          float *speed_mps,
+                                          float *w_radps)
+{
+    if ((ctx == NULL) || (phase == NULL) || (duration_ms == NULL) ||
+        (speed_mps == NULL) || (w_radps == NULL)) {
+        return 0u;
+    }
+
+    if ((phase->phase == APP_CHALLENGE_PHASE_ARC_CB) &&
+        (phase->arc_profile == &k_arc_profile_cb)) {
+        if (ctx->challenge_active == APP_CHALLENGE_Q4) {
+            *duration_ms = MAIN_ARC_Q4_ENTRY_PULL_CB_MS;
+            *speed_mps = MAIN_ARC_Q4_ENTRY_PULL_SPEED_MPS;
+            *w_radps = MAIN_ARC_Q4_ENTRY_PULL_CB_W_RADPS;
+        } else {
+            *duration_ms = MAIN_ARC_Q3_ENTRY_PULL_CB_MS;
+            *speed_mps = MAIN_ARC_Q3_ENTRY_PULL_SPEED_MPS;
+            *w_radps = MAIN_ARC_Q3_ENTRY_PULL_CB_W_RADPS;
+        }
+        return 1u;
+    }
+    if ((phase->phase == APP_CHALLENGE_PHASE_ARC_DA) &&
+        (phase->arc_profile == &k_arc_profile_da_q3q4)) {
+        if (ctx->challenge_active == APP_CHALLENGE_Q4) {
+            *duration_ms = MAIN_ARC_Q4_ENTRY_PULL_DA_MS;
+            *speed_mps = MAIN_ARC_Q4_ENTRY_PULL_SPEED_MPS;
+            *w_radps = MAIN_ARC_Q4_ENTRY_PULL_DA_W_RADPS;
+        } else {
+            *duration_ms = MAIN_ARC_Q3_ENTRY_PULL_DA_MS;
+            *speed_mps = MAIN_ARC_Q3_ENTRY_PULL_SPEED_MPS;
+            *w_radps = MAIN_ARC_Q3_ENTRY_PULL_DA_W_RADPS;
+        }
+        return 1u;
+    }
+
+    return 0u;
+}
+
+static float apply_phase_arc_entry_w_limit(const phase_descriptor_t *phase,
+                                           float w_radps,
+                                           uint32_t phase_elapsed_ms)
+{
+    float start_limit_radps;
+    float profile_limit_radps;
+    float limit_radps;
+    float t;
+
+    if (phase == NULL) {
+        return apply_arc_entry_w_limit(NULL, w_radps, phase_elapsed_ms);
+    }
+
+    start_limit_radps = select_arc_entry_w_start_limit(phase);
+    profile_limit_radps = (phase->arc_profile != NULL)
+                              ? phase->arc_profile->w_limit_radps
+                              : MAIN_ARC_W_LIMIT_RADPS;
+    profile_limit_radps = clampf(profile_limit_radps,
+                                 start_limit_radps,
+                                 MAIN_ARC_PROFILE_W_LIMIT_MAX_RADPS);
+
+    if (phase_elapsed_ms >= MAIN_ARC_ENTRY_W_RAMP_END_MS) {
+        return clampf(w_radps, -profile_limit_radps, profile_limit_radps);
+    }
+
+    t = (float)phase_elapsed_ms / (float)MAIN_ARC_ENTRY_W_RAMP_END_MS;
+    limit_radps = lerpf(start_limit_radps,
+                        profile_limit_radps,
+                        clampf(t, 0.0f, 1.0f));
+    return clampf(w_radps, -limit_radps, limit_radps);
+}
+
+static float select_arc_short_lost_w_scale(const phase_descriptor_t *phase)
+{
+    return (phase_is_q3q4_arc(phase) != 0u)
+               ? MAIN_ARC_Q3_SHORT_LOST_W_SCALE
+               : MAIN_ARC_SHORT_LOST_W_SCALE;
+}
+
+static float select_arc_short_lost_w_limit(const phase_descriptor_t *phase)
+{
+    return (phase_is_q3q4_arc(phase) != 0u)
+               ? MAIN_ARC_Q3_SHORT_LOST_W_LIMIT_RADPS
+               : MAIN_ARC_SHORT_LOST_W_LIMIT_RADPS;
+}
+
+static uint16_t select_arc_short_lost_hold_ms(const phase_descriptor_t *phase)
+{
+    return (phase_is_q3q4_arc(phase) != 0u)
+               ? MAIN_ARC_Q3_SHORT_LOST_HOLD_MS
+               : MAIN_ARC_SHORT_LOST_HOLD_MS;
+}
+
+static int16_t select_arc_short_lost_hold_pos_max(const phase_descriptor_t *phase)
+{
+    return (phase_is_q3q4_arc(phase) != 0u)
+               ? MAIN_ARC_Q3_SHORT_LOST_HOLD_POS_MAX
+               : MAIN_ARC_SHORT_LOST_HOLD_POS_MAX;
+}
+
+static float select_arc_search_w(const phase_descriptor_t *phase,
+                                 uint8_t has_seen_line,
+                                 float last_error)
+{
+    float search_w_radps = (phase_is_q3q4_arc(phase) != 0u)
+                               ? MAIN_ARC_Q3_SEARCH_W_RADPS
+                               : MAIN_ARC_SEARCH_W_RADPS;
+
+    if ((phase_is_q3q4_arc(phase) != 0u) && (phase->arc_profile != NULL)) {
+        return (phase->arc_profile->base_w_radps >= 0.0f)
+                   ? search_w_radps
+                   : -search_w_radps;
+    }
+
+    if ((has_seen_line == 0u) || (last_error <= 0.0f)) {
+        return apply_line_steer_sign(search_w_radps);
+    }
+    return apply_line_steer_sign(-search_w_radps);
+}
+
+static float select_q3q4_min_curve_w(float line_error)
+{
+    float abs_error = absf(line_error);
+
+    if (abs_error <= (float)MAIN_ARC_EDGE_BOOST_THRESHOLD) {
+        return MAIN_ARC_Q3Q4_MIN_CURVE_W_RADPS;
+    }
+    if (abs_error >= (float)MAIN_ARC_MAX_ERROR_THRESHOLD) {
+        return MAIN_ARC_Q3Q4_EDGE_MIN_CURVE_W_RADPS;
+    }
+    return lerpf(MAIN_ARC_Q3Q4_MIN_CURVE_W_RADPS,
+                 MAIN_ARC_Q3Q4_EDGE_MIN_CURVE_W_RADPS,
+                 (abs_error - (float)MAIN_ARC_EDGE_BOOST_THRESHOLD) /
+                     (float)(MAIN_ARC_MAX_ERROR_THRESHOLD - MAIN_ARC_EDGE_BOOST_THRESHOLD));
+}
+
+static float keep_q3q4_arc_turn_direction(const phase_descriptor_t *phase,
+                                          float w_radps,
+                                          float line_error)
+{
+    float base_w_radps;
+    float min_curve_w;
+
+    if ((phase_is_q3q4_arc(phase) == 0u) ||
+        (phase->arc_profile == NULL) ||
+        (phase->arc_profile->base_w_radps == 0.0f)) {
+        return w_radps;
+    }
+
+    base_w_radps = phase->arc_profile->base_w_radps;
+    min_curve_w = select_q3q4_min_curve_w(line_error);
+    if (base_w_radps > 0.0f) {
+        return clampf(w_radps,
+                      min_curve_w,
+                      phase->arc_profile->w_limit_radps);
+    }
+    return clampf(w_radps,
+                  -phase->arc_profile->w_limit_radps,
+                  -min_curve_w);
+}
+
+static uint8_t q3q4_arc_wide_entry_line(const main_task_ctx_t *ctx,
+                                        const phase_descriptor_t *phase,
+                                        const chassis_feedback_t *feedback)
+{
+    if ((ctx == NULL) ||
+        (phase_is_q3q4_arc(phase) == 0u) ||
+        (feedback == NULL) ||
+        (feedback->line_detected == 0u) ||
+        (ctx->arc_line_stable_ms >= MAIN_ARC_Q3Q4_LINE_STABLE_MS)) {
+        return 0u;
+    }
+
+    return (count_line_bits(feedback->line_bits) >= MAIN_ARC_Q3Q4_WIDE_LINE_COUNT_MIN)
+               ? 1u
+               : 0u;
+}
+
+static float select_q3q4_wide_entry_w(const phase_descriptor_t *phase)
+{
+    if ((phase != NULL) &&
+        (phase->arc_profile != NULL) &&
+        (phase->arc_profile->base_w_radps < 0.0f)) {
+        return -MAIN_ARC_Q3Q4_WIDE_ENTRY_W_RADPS;
+    }
+    return MAIN_ARC_Q3Q4_WIDE_ENTRY_W_RADPS;
 }
 
 static float geometry_to_imu_heading_deg(float geometry_heading_deg)
@@ -895,6 +1183,15 @@ static void publish_basic_runtime_state(const main_task_ctx_t *ctx,
     app_state_set_main_state(ctx->state);
 }
 
+static void publish_stop_command(void)
+{
+    chassis_command_t command = {0};
+
+    command.stop = 1u;
+    command.enable_closed_loop = 0u;
+    app_state_set_command(&command);
+}
+
 static void reset_main_context(main_task_ctx_t *ctx,
                                line_controller_t *line_controller,
                                yaw_controller_t *yaw_controller)
@@ -922,12 +1219,17 @@ static void enter_phase(main_task_ctx_t *ctx,
     ctx->align_stable_ms = 0u;
     ctx->line_seen_ms = 0u;
     ctx->line_missing_ms = 0u;
+    ctx->arc_line_stable_ms = 0u;
     ctx->gap_left_line = (feedback->line_detected != 0u) ? 0u : 1u;
     ctx->arc_has_seen_line = (feedback->line_detected != 0u) ? 1u : 0u;
     ctx->phase_start_left_count = feedback->left_count;
     ctx->phase_start_right_count = feedback->right_count;
     ctx->arc_last_error = (float)feedback->line_position;
+    ctx->arc_last_w_radps = 0.0f;
     ctx->phase_distance_m = 0.0f;
+    ctx->phase_elapsed_ms = 0u;
+    ctx->arc_entry_pull_elapsed_ms = 0u;
+    ctx->gap_entry_pull_elapsed_ms = 0u;
     ctx->target_distance_m = get_phase_target_distance_m(phase);
     ctx->arc_entry_yaw_deg = feedback->yaw_deg;
     ctx->final_a_comp_start_distance_m = 0.0f;
@@ -940,6 +1242,9 @@ static void enter_phase(main_task_ctx_t *ctx,
     }
     ctx->heading_error_deg = 0.0f;
     ctx->target_speed_mps = ctx->current_v_mps;
+    ctx->arc_entry_pull_done = 0u;
+    ctx->arc_entry_pull_started = 0u;
+    ctx->gap_entry_pull_done = 0u;
 
     LineController_Reset(line_controller);
     YawController_Reset(yaw_controller);
@@ -1022,24 +1327,192 @@ static float run_gap_traverse(main_task_ctx_t *ctx,
                               chassis_command_t *command)
 {
     float heading_term = 0.0f;
+    float gap_bias_w = 0.0f;
+    float q4_lap_bias_scale = 0.0f;
 
-    if ((feedback->imu_ready != 0u) && (feedback->imu_stable != 0u)) {
+    if (phase_is_q3q4_gap(ctx, phase) != 0u) {
+        ctx->heading_error_deg = 0.0f;
+        YawController_Reset(yaw_controller);
+    } else if ((feedback->imu_ready != 0u) && (feedback->imu_stable != 0u)) {
         ctx->heading_error_deg = wrap_angle_deg(ctx->hold_heading_deg - feedback->yaw_deg);
         heading_term = YawController_Update(yaw_controller,
                                             ctx->hold_heading_deg,
                                             feedback->yaw_deg,
                                             feedback->gyro_z,
                                             MAIN_DT_S);
+        if (((ctx->challenge_active == APP_CHALLENGE_Q3) ||
+             (ctx->challenge_active == APP_CHALLENGE_Q4)) &&
+            (phase != NULL) &&
+            (phase->phase == APP_CHALLENGE_PHASE_GAP_AC)) {
+            heading_term *= MAIN_Q3_GAP_AC_W_SCALE;
+        }
     } else {
         ctx->heading_error_deg = 0.0f;
         YawController_Reset(yaw_controller);
     }
 
-    command->w_radps = clampf(apply_heading_steer_sign(heading_term),
+    if ((ctx->challenge_active == APP_CHALLENGE_Q4) &&
+        (ctx->lap_index >= 2u) &&
+        (phase != NULL) &&
+        (phase->action == APP_PHASE_ACTION_GAP_TRAVERSE)) {
+        if (ctx->lap_index == 3u) {
+            q4_lap_bias_scale = MAIN_Q4_GAP_LAP3_BIAS_SCALE;
+        } else if (ctx->lap_index >= 4u) {
+            q4_lap_bias_scale = MAIN_Q4_GAP_LAP4_BIAS_SCALE;
+        }
+        if (phase->phase == APP_CHALLENGE_PHASE_GAP_AC) {
+            if (ctx->lap_index >= 4u) {
+                q4_lap_bias_scale = MAIN_Q4_GAP_AC_LAP4_BIAS_SCALE;
+            }
+            gap_bias_w = MAIN_Q4_GAP_AC_LAP_INNER_W_RADPS +
+                         (q4_lap_bias_scale *
+                          MAIN_Q4_GAP_AC_LAP_INNER_STEP_W_RADPS);
+        } else if (phase->phase == APP_CHALLENGE_PHASE_GAP_BD) {
+            gap_bias_w = MAIN_Q4_GAP_BD_LAP_INNER_W_RADPS +
+                         (q4_lap_bias_scale *
+                          MAIN_Q4_GAP_BD_LAP_INNER_STEP_W_RADPS);
+        }
+    }
+
+    command->w_radps = clampf(apply_heading_steer_sign(heading_term) + gap_bias_w,
                               -MAIN_GAP_W_LIMIT_RADPS,
                               MAIN_GAP_W_LIMIT_RADPS);
     ctx->state = APP_MAIN_STATE_GAP;
     return select_gap_speed(phase, ctx->phase_distance_m);
+}
+
+static uint8_t select_q3q4_gap_entry_pull(const main_task_ctx_t *ctx,
+                                          const phase_descriptor_t *phase,
+                                          uint32_t *duration_ms,
+                                          float *speed_mps,
+                                          float *w_radps)
+{
+    if ((ctx == NULL) || (phase == NULL) || (duration_ms == NULL) ||
+        (speed_mps == NULL) || (w_radps == NULL)) {
+        return 0u;
+    }
+
+    if ((ctx->challenge_active == APP_CHALLENGE_Q4) &&
+        (phase->action == APP_PHASE_ACTION_GAP_TRAVERSE) &&
+        (phase->phase == APP_CHALLENGE_PHASE_GAP_BD)) {
+        *duration_ms = MAIN_Q4_GAP_BD_ENTRY_PULL_MS;
+        *speed_mps = MAIN_Q4_GAP_BD_ENTRY_PULL_SPEED_MPS;
+        *w_radps = MAIN_Q4_GAP_BD_ENTRY_PULL_W_RADPS;
+        return 1u;
+    }
+
+    if ((ctx->challenge_active == APP_CHALLENGE_Q3) &&
+        (phase->action == APP_PHASE_ACTION_GAP_TRAVERSE) &&
+        (phase->phase == APP_CHALLENGE_PHASE_GAP_BD)) {
+        *duration_ms = MAIN_Q3_GAP_BD_ENTRY_PULL_MS;
+        *speed_mps = MAIN_Q3_GAP_BD_ENTRY_PULL_SPEED_MPS;
+        *w_radps = MAIN_Q3_GAP_BD_ENTRY_PULL_W_RADPS;
+        return 1u;
+    }
+
+    if ((ctx->challenge_active == APP_CHALLENGE_Q4) &&
+        (ctx->sequence_index == 1u) &&
+        (ctx->lap_index > 1u) &&
+        (phase->action == APP_PHASE_ACTION_GAP_TRAVERSE) &&
+        (phase->phase == APP_CHALLENGE_PHASE_GAP_AC)) {
+        *duration_ms = MAIN_Q4_GAP_AC_ENTRY_PULL_MS;
+        *speed_mps = MAIN_Q4_GAP_AC_ENTRY_PULL_SPEED_MPS;
+        *w_radps = MAIN_Q4_GAP_AC_ENTRY_PULL_W_RADPS;
+        return 1u;
+    }
+
+    return 0u;
+}
+
+static uint8_t apply_q3q4_gap_entry_pull(main_task_ctx_t *ctx,
+                                         const phase_descriptor_t *phase,
+                                         const chassis_feedback_t *feedback,
+                                         chassis_command_t *command,
+                                         float *target_v_mps)
+{
+    uint32_t duration_ms;
+    float speed_mps;
+    float w_radps;
+
+    if ((ctx->gap_entry_pull_done != 0u) ||
+        (select_q3q4_gap_entry_pull(ctx,
+                                    phase,
+                                    &duration_ms,
+                                    &speed_mps,
+                                    &w_radps) == 0u)) {
+        return 0u;
+    }
+    (void)feedback;
+
+    if (ctx->gap_entry_pull_elapsed_ms >= duration_ms) {
+        ctx->gap_entry_pull_done = 1u;
+        return 0u;
+    }
+
+    ctx->gap_entry_pull_elapsed_ms =
+        (uint32_t)(ctx->gap_entry_pull_elapsed_ms + MAIN_TASK_PERIOD_MS);
+    command->w_radps = w_radps;
+    if (target_v_mps != NULL) {
+        *target_v_mps = speed_mps;
+    }
+    ctx->heading_error_deg = 0.0f;
+    ctx->state = APP_MAIN_STATE_ARC_TRACK;
+    return 1u;
+}
+
+static uint8_t q3q4_gap_entry_pull_configured(const main_task_ctx_t *ctx,
+                                              const phase_descriptor_t *phase)
+{
+    uint32_t duration_ms;
+    float speed_mps;
+    float w_radps;
+
+    return select_q3q4_gap_entry_pull(ctx,
+                                      phase,
+                                      &duration_ms,
+                                      &speed_mps,
+                                      &w_radps);
+}
+
+static uint8_t select_q3q4_gap_entry_clear_w(const main_task_ctx_t *ctx,
+                                             const phase_descriptor_t *phase,
+                                             float *w_radps)
+{
+    uint32_t duration_ms;
+    float speed_mps;
+
+    if ((w_radps == NULL) ||
+        (select_q3q4_gap_entry_pull(ctx,
+                                    phase,
+                                    &duration_ms,
+                                    &speed_mps,
+                                    w_radps) == 0u)) {
+        return 0u;
+    }
+
+    *w_radps *= MAIN_Q3Q4_GAP_ENTRY_CLEAR_W_SCALE;
+    return 1u;
+}
+
+static uint8_t select_q3q4_gap_line_catch_w(const main_task_ctx_t *ctx,
+                                            const phase_descriptor_t *next_phase,
+                                            float *w_radps)
+{
+    uint32_t duration_ms;
+    float speed_mps;
+
+    if ((w_radps == NULL) ||
+        (phase_is_q3q4_arc(next_phase) == 0u) ||
+        (select_q3q4_arc_entry_pull(ctx,
+                                    next_phase,
+                                    &duration_ms,
+                                    &speed_mps,
+                                    w_radps) == 0u)) {
+        return 0u;
+    }
+
+    *w_radps *= MAIN_Q3Q4_GAP_LINE_CATCH_W_SCALE;
+    return 1u;
 }
 
 static float run_arc_track(main_task_ctx_t *ctx,
@@ -1049,20 +1522,76 @@ static float run_arc_track(main_task_ctx_t *ctx,
                            chassis_command_t *command)
 {
     float zone_speed_mps;
+    uint32_t entry_pull_duration_ms;
+    float entry_pull_speed_mps;
+    float entry_pull_w_radps;
 
-    zone_speed_mps = select_arc_zone_speed(phase->arc_profile, ctx->phase_distance_m);
-    zone_speed_mps = apply_arc_entry_speed_limit(phase,
-                                                 zone_speed_mps,
-                                                 ctx->phase_distance_m);
+    if (phase_is_q3q4_arc(phase) != 0u) {
+        zone_speed_mps = phase->arc_profile->speed_mid_mps;
+    } else {
+        zone_speed_mps = select_arc_zone_speed(phase->arc_profile, ctx->phase_distance_m);
+        zone_speed_mps = apply_arc_entry_speed_limit(phase,
+                                                     zone_speed_mps,
+                                                     ctx->phase_distance_m);
+    }
+
+    if ((ctx->arc_entry_pull_done == 0u) &&
+        (select_q3q4_arc_entry_pull(ctx,
+                                    phase,
+                                    &entry_pull_duration_ms,
+                                    &entry_pull_speed_mps,
+                                    &entry_pull_w_radps) != 0u)) {
+        if ((ctx->arc_entry_pull_started == 0u) &&
+            ((feedback->line_detected != 0u) ||
+             (phase_is_q3q4_arc(phase) != 0u))) {
+            ctx->arc_entry_pull_started = 1u;
+            ctx->arc_entry_pull_elapsed_ms = 0u;
+            LineController_Reset(line_controller);
+        }
+
+        if (ctx->arc_entry_pull_started != 0u) {
+            if (ctx->arc_entry_pull_elapsed_ms < entry_pull_duration_ms) {
+                ctx->arc_entry_pull_elapsed_ms =
+                    (uint32_t)(ctx->arc_entry_pull_elapsed_ms + MAIN_TASK_PERIOD_MS);
+                ctx->arc_has_seen_line = (feedback->line_detected != 0u) ? 1u : ctx->arc_has_seen_line;
+                ctx->line_missing_ms = 0u;
+                ctx->heading_error_deg = 0.0f;
+                ctx->state = APP_MAIN_STATE_ARC_TRACK;
+                command->w_radps = entry_pull_w_radps;
+                ctx->arc_last_w_radps = command->w_radps;
+                return entry_pull_speed_mps;
+            }
+            ctx->arc_entry_pull_done = 1u;
+            LineController_Reset(line_controller);
+        }
+    }
 
     if (feedback->line_detected != 0u) {
         float line_error = (float)feedback->line_position;
-        float turn_scale = select_arc_turn_scale(phase->arc_profile, ctx->phase_distance_m);
         float control_w;
+        uint8_t wide_entry_line = q3q4_arc_wide_entry_line(ctx, phase, feedback);
 
         ctx->arc_has_seen_line = 1u;
         ctx->arc_last_error = line_error;
         ctx->line_missing_ms = 0u;
+        if (wide_entry_line != 0u) {
+            command->w_radps =
+                apply_phase_arc_entry_w_limit(phase,
+                                              select_q3q4_wide_entry_w(phase),
+                                              ctx->phase_elapsed_ms);
+            ctx->arc_last_w_radps = command->w_radps;
+            ctx->heading_error_deg = 0.0f;
+            ctx->state = APP_MAIN_STATE_ARC_TRACK;
+            return MAIN_ARC_Q3Q4_WIDE_ENTRY_SPEED_MPS;
+        }
+        if ((phase_is_q3q4_arc(phase) != 0u) &&
+            (absf(line_error) <= (float)MAIN_ARC_Q3Q4_LINE_STABLE_POS_MAX)) {
+            ctx->arc_line_stable_ms =
+                (uint16_t)(ctx->arc_line_stable_ms + MAIN_TASK_PERIOD_MS);
+            if (ctx->arc_line_stable_ms > MAIN_ARC_Q3Q4_LINE_STABLE_MS) {
+                ctx->arc_line_stable_ms = MAIN_ARC_Q3Q4_LINE_STABLE_MS;
+            }
+        }
         ctx->heading_error_deg = 0.0f;
         ctx->state = APP_MAIN_STATE_ARC_TRACK;
 
@@ -1071,29 +1600,54 @@ static float run_arc_track(main_task_ctx_t *ctx,
                                           feedback->line_bits,
                                           feedback->line_detected,
                                           MAIN_DT_S);
-        control_w *= select_edge_boost(phase->arc_profile, line_error) * turn_scale;
-        control_w += get_arc_inner_bias_w(phase->arc_profile, ctx->phase_distance_m);
-        control_w = apply_line_steer_sign(control_w);
-        command->w_radps = apply_arc_entry_w_limit(phase->arc_profile,
-                                                   control_w,
-                                                   ctx->phase_distance_m);
+        control_w = apply_line_steer_sign(control_w * select_arc_line_gain(phase, line_error)) +
+                    select_arc_base_w(phase, ctx->phase_distance_m, ctx->phase_elapsed_ms) +
+                    select_arc_right_trim_w(phase);
+        control_w = keep_q3q4_arc_turn_direction(phase, control_w, line_error);
+        command->w_radps = apply_phase_arc_entry_w_limit(phase,
+                                                         control_w,
+                                                         ctx->phase_elapsed_ms);
+        ctx->arc_last_w_radps = command->w_radps;
         return select_arc_speed_limit(zone_speed_mps, line_error);
     }
 
-    LineController_Reset(line_controller);
-    if ((ctx->arc_has_seen_line == 0u) || (ctx->arc_last_error <= 0.0f)) {
-        command->w_radps = apply_arc_entry_w_limit(
-            phase->arc_profile,
-            apply_line_steer_sign(MAIN_ARC_SEARCH_W_RADPS),
-            ctx->phase_distance_m);
-        ctx->state = APP_MAIN_STATE_ARC_LOST_LEFT;
-    } else {
-        command->w_radps = apply_arc_entry_w_limit(
-            phase->arc_profile,
-            apply_line_steer_sign(-MAIN_ARC_SEARCH_W_RADPS),
-            ctx->phase_distance_m);
-        ctx->state = APP_MAIN_STATE_ARC_LOST_RIGHT;
+    if ((ctx->arc_has_seen_line != 0u) &&
+        (ctx->line_missing_ms < select_arc_short_lost_hold_ms(phase)) &&
+        (absf(ctx->arc_last_error) <= (float)select_arc_short_lost_hold_pos_max(phase))) {
+        if (phase_is_q3q4_arc(phase) == 0u) {
+            LineController_Reset(line_controller);
+        }
+        command->w_radps =
+            clampf(ctx->arc_last_w_radps * select_arc_short_lost_w_scale(phase),
+                   -select_arc_short_lost_w_limit(phase),
+                   select_arc_short_lost_w_limit(phase));
+        ctx->state = (command->w_radps < 0.0f) ? APP_MAIN_STATE_ARC_LOST_LEFT
+                                               : APP_MAIN_STATE_ARC_LOST_RIGHT;
+        return clampf(ctx->current_v_mps,
+                      MAIN_ARC_SEARCH_SPEED_MPS,
+                      zone_speed_mps);
     }
+
+    LineController_Reset(line_controller);
+    if ((phase_is_q3q4_arc(phase) != 0u) &&
+        (ctx->arc_line_stable_ms < MAIN_ARC_Q3Q4_LINE_STABLE_MS) &&
+        (phase->arc_profile != NULL)) {
+        command->w_radps =
+            (phase->arc_profile->base_w_radps >= 0.0f)
+                ? MAIN_ARC_Q3Q4_UNSTABLE_SEARCH_W_RADPS
+                : -MAIN_ARC_Q3Q4_UNSTABLE_SEARCH_W_RADPS;
+        ctx->state = (command->w_radps < 0.0f) ? APP_MAIN_STATE_ARC_LOST_LEFT
+                                               : APP_MAIN_STATE_ARC_LOST_RIGHT;
+        return MAIN_ARC_Q3Q4_UNSTABLE_SEARCH_SPEED_MPS;
+    }
+    command->w_radps =
+        apply_phase_arc_entry_w_limit(phase,
+                                      select_arc_search_w(phase,
+                                                          ctx->arc_has_seen_line,
+                                                          ctx->arc_last_error),
+                                      ctx->phase_elapsed_ms);
+    ctx->state = (command->w_radps < 0.0f) ? APP_MAIN_STATE_ARC_LOST_LEFT
+                                           : APP_MAIN_STATE_ARC_LOST_RIGHT;
 
     if (ctx->line_missing_ms < phase->arc_profile->lost_confirm_ms) {
         return clampf(ctx->current_v_mps,
@@ -1224,8 +1778,7 @@ static uint8_t run_arc_exit_heading_align(main_task_ctx_t *ctx,
     abs_error = absf(ctx->heading_error_deg);
 
     if ((abs_error <= MAIN_ARC_EXIT_HEADING_TOL_DEG) ||
-        ((ctx->phase_distance_m >=
-            (ctx->target_distance_m + MAIN_ARC_EXIT_MAX_OVERRUN_M)) &&
+        ((ctx->phase_elapsed_ms >= MAIN_ARC_EXIT_ALIGN_FALLBACK_MS) &&
          (abs_error <= MAIN_ARC_EXIT_OVERRUN_TOL_DEG))) {
         return 1u;
     }
@@ -1510,6 +2063,7 @@ void main_task(void *arg)
             if (ctx.active != 0u) {
                 reset_main_context(&ctx, line_controller, yaw_controller);
             }
+            publish_stop_command();
             vTaskDelayUntil(&next, pdMS_TO_TICKS(MAIN_TASK_PERIOD_MS));
             continue;
         }
@@ -1546,6 +2100,9 @@ void main_task(void *arg)
         }
 
         ctx.phase_distance_m = get_phase_distance_m(&ctx, &feedback);
+        if (ctx.phase_elapsed_ms <= (0xFFFFFFFFu - MAIN_TASK_PERIOD_MS)) {
+            ctx.phase_elapsed_ms += MAIN_TASK_PERIOD_MS;
+        }
 
         command.stop = 0u;
         command.enable_closed_loop = 1u;
@@ -1575,6 +2132,9 @@ void main_task(void *arg)
                 uint8_t next_sequence_index;
                 uint8_t next_lap_index;
 
+                ctx.field_yaw_offset_deg =
+                    wrap_angle_deg(feedback.yaw_deg -
+                                   geometry_to_imu_heading_deg(phase->geometry_heading_deg));
                 app_state_emit_event(APP_EVENT_START);
                 if (resolve_next_sequence(&ctx, &next_sequence_index, &next_lap_index) == 0u) {
                     finish_challenge(&ctx, line_controller, yaw_controller, &challenge, NULL);
@@ -1602,7 +2162,11 @@ void main_task(void *arg)
             uint8_t d_center_required;
             uint16_t confirm_ms;
             uint8_t line_exit_ready;
-            uint8_t encoder_fallback_ready;
+            uint8_t gap_entry_pulling;
+            uint8_t gap_entry_pull_cfg;
+            uint8_t gap_entry_clear_ready;
+            float gap_entry_clear_w;
+            float gap_line_catch_w;
 
             have_next_phase =
                 resolve_next_phase_descriptor(&ctx,
@@ -1615,30 +2179,77 @@ void main_task(void *arg)
                              : MAIN_REACQUIRE_CONFIRM_MS;
 
             target_v_mps = run_gap_traverse(&ctx, phase, yaw_controller, &feedback, &command);
-            if ((d_center_required != 0u) && (ctx.phase_distance_m >= phase->min_exit_m)) {
-                target_v_mps = clampf(target_v_mps, 0.0f, MAIN_GAP_D_EXIT_SPEED_MPS);
-                apply_gap_d_exit_centering(phase, line_controller, &feedback, &command);
-            } else {
+            gap_entry_pull_cfg = q3q4_gap_entry_pull_configured(&ctx, phase);
+            gap_entry_pulling =
+                apply_q3q4_gap_entry_pull(&ctx, phase, &feedback, &command, &target_v_mps);
+            if (gap_entry_pulling == 0u) {
                 LineController_Reset(line_controller);
             }
 
-            if ((gap_arc_encoder_fallback_window(phase,
-                                                 next_phase,
-                                                 ctx.phase_distance_m) != 0u) &&
-                (feedback.line_detected == 0u)) {
-                target_v_mps = clampf(target_v_mps,
-                                      0.0f,
-                                      MAIN_GAP_ARC_FALLBACK_SPEED_MPS);
-            }
             ctx.target_speed_mps = target_v_mps;
 
-            if (feedback.line_detected == 0u) {
+            gap_entry_clear_ready = 1u;
+            if (gap_entry_pull_cfg != 0u) {
+                if (ctx.gap_entry_pull_done == 0u) {
+                    ctx.line_missing_ms = 0u;
+                    ctx.gap_left_line = 0u;
+                    ctx.line_seen_ms = 0u;
+                    gap_entry_clear_ready = 0u;
+                } else if (ctx.line_missing_ms < MAIN_Q3Q4_GAP_ENTRY_CLEAR_MS) {
+                    if (feedback.line_detected == 0u) {
+                        ctx.line_missing_ms =
+                            (uint16_t)(ctx.line_missing_ms + MAIN_TASK_PERIOD_MS);
+                        if (ctx.line_missing_ms > MAIN_Q3Q4_GAP_ENTRY_CLEAR_MS) {
+                            ctx.line_missing_ms = MAIN_Q3Q4_GAP_ENTRY_CLEAR_MS;
+                        }
+                    } else {
+                        ctx.line_missing_ms = 0u;
+                    }
+                    ctx.gap_left_line = 0u;
+                    ctx.line_seen_ms = 0u;
+                    gap_entry_clear_ready = 0u;
+                } else {
+                    ctx.gap_left_line = 1u;
+                }
+            }
+
+            if (gap_entry_clear_ready == 0u) {
+                if (select_q3q4_gap_entry_clear_w(&ctx,
+                                                  phase,
+                                                  &gap_entry_clear_w) != 0u) {
+                    command.w_radps = gap_entry_clear_w;
+                }
+                target_v_mps =
+                    clampf(target_v_mps,
+                           0.0f,
+                           MAIN_Q3Q4_GAP_ENTRY_CLEAR_SPEED_MPS);
+                ctx.target_speed_mps =
+                    clampf(ctx.target_speed_mps,
+                           0.0f,
+                           MAIN_Q3Q4_GAP_ENTRY_CLEAR_SPEED_MPS);
+                /* Wait until the sensor has left the old edge before detecting the next line. */
+            } else if (feedback.line_detected == 0u) {
                 ctx.gap_left_line = 1u;
                 ctx.line_seen_ms = 0u;
-            } else if ((ctx.gap_left_line != 0u) &&
-                       (ctx.phase_distance_m >= phase->min_exit_m)) {
+            } else if (ctx.gap_left_line != 0u) {
                 if ((d_center_required == 0u) ||
-                    (feedback_is_centered_for_d_exit(phase, &feedback) != 0u)) {
+                    (feedback_is_centered_for_d_exit(phase, &feedback) != 0u) ||
+                    ((have_next_phase != 0u) &&
+                     (phase_is_arc_track(next_phase) != 0u))) {
+                    if ((have_next_phase != 0u) &&
+                        (select_q3q4_gap_line_catch_w(&ctx,
+                                                      next_phase,
+                                                      &gap_line_catch_w) != 0u)) {
+                        command.w_radps = gap_line_catch_w;
+                        target_v_mps =
+                            clampf(target_v_mps,
+                                   0.0f,
+                                   MAIN_Q3Q4_GAP_LINE_CATCH_SPEED_MPS);
+                        ctx.target_speed_mps =
+                            clampf(ctx.target_speed_mps,
+                                   0.0f,
+                                   MAIN_Q3Q4_GAP_LINE_CATCH_SPEED_MPS);
+                    }
                     ctx.line_seen_ms =
                         (uint16_t)(ctx.line_seen_ms + MAIN_TASK_PERIOD_MS);
                     if (ctx.line_seen_ms > confirm_ms) {
@@ -1651,16 +2262,12 @@ void main_task(void *arg)
                 ctx.line_seen_ms = 0u;
             }
 
-            line_exit_ready = (ctx.line_seen_ms >= confirm_ms) ? 1u : 0u;
-            encoder_fallback_ready =
-                ((have_next_phase != 0u) &&
-                 (gap_arc_encoder_fallback_ready(phase,
-                                                 next_phase,
-                                                 ctx.phase_distance_m) != 0u))
-                    ? 1u
-                    : 0u;
+            line_exit_ready = ((gap_entry_clear_ready != 0u) &&
+                               (ctx.line_seen_ms >= confirm_ms))
+                                  ? 1u
+                                  : 0u;
 
-            if ((line_exit_ready != 0u) || (encoder_fallback_ready != 0u)) {
+            if (line_exit_ready != 0u) {
                 ctx.checkpoint_count = (uint8_t)(ctx.checkpoint_count + 1u);
                 app_state_emit_event(phase->complete_event);
 
@@ -1690,18 +2297,21 @@ void main_task(void *arg)
             uint8_t next_lap_index = ctx.lap_index;
             const phase_descriptor_t *next_phase = NULL;
             uint8_t have_next_phase;
+            uint32_t exit_min_track_ms;
+            uint8_t arc_exit_ready;
 
             have_next_phase =
                 resolve_next_phase_descriptor(&ctx,
                                               &next_sequence_index,
                                               &next_lap_index,
                                               &next_phase);
+            exit_min_track_ms = select_arc_exit_min_track_ms(phase, next_phase);
 
             target_v_mps = run_arc_track(&ctx, phase, line_controller, &feedback, &command);
             target_v_mps = apply_final_a_speed_limit(phase,
                                                      next_phase,
                                                      target_v_mps,
-                                                     ctx.phase_distance_m);
+                                                     ctx.phase_elapsed_ms);
             ctx.target_speed_mps = target_v_mps;
 
             if (feedback.line_detected == 0u) {
@@ -1710,9 +2320,14 @@ void main_task(void *arg)
                 ctx.line_missing_ms = 0u;
             }
 
-            if ((ctx.phase_distance_m >= phase->arc_profile->min_exit_m) &&
-                ((ctx.line_missing_ms >= phase->arc_profile->lost_confirm_ms) ||
-                 (ctx.final_a_compensating != 0u))) {
+            arc_exit_ready = (phase_is_q3q4_arc(phase) != 0u)
+                                 ? q3q4_arc_exit_ready(&ctx, phase, &feedback)
+                                 : (((ctx.phase_elapsed_ms >= exit_min_track_ms) &&
+                                     (ctx.line_missing_ms >= phase->arc_profile->lost_confirm_ms))
+                                        ? 1u
+                                        : 0u);
+
+            if ((arc_exit_ready != 0u) || (ctx.final_a_compensating != 0u)) {
                 if (have_next_phase == 0u) {
                     finish_challenge(&ctx, line_controller, yaw_controller, &challenge, NULL);
                     vTaskDelayUntil(&next, pdMS_TO_TICKS(MAIN_TASK_PERIOD_MS));
@@ -1733,6 +2348,18 @@ void main_task(void *arg)
                     finish_challenge(&ctx, line_controller, yaw_controller, &challenge, next_phase);
                     vTaskDelayUntil(&next, pdMS_TO_TICKS(MAIN_TASK_PERIOD_MS));
                     continue;
+                }
+
+                if ((phase_is_q3q4_arc(phase) != 0u) &&
+                    (next_phase->action == APP_PHASE_ACTION_GAP_TRAVERSE)) {
+                    ctx.checkpoint_count = (uint8_t)(ctx.checkpoint_count + 1u);
+                    app_state_emit_event(phase->complete_event);
+
+                    ctx.sequence_index = next_sequence_index;
+                    ctx.lap_index = next_lap_index;
+                    phase = next_phase;
+                    enter_phase(&ctx, phase, &feedback, line_controller, yaw_controller);
+                    break;
                 }
 
                 if (run_arc_exit_heading_align(&ctx,
@@ -1775,7 +2402,11 @@ void main_task(void *arg)
                               (phase->action == APP_PHASE_ACTION_ALIGN_START)
                                   ? APP_CHALLENGE_STATUS_ALIGN
                                   : APP_CHALLENGE_STATUS_RUNNING);
-        app_state_set_command(&command);
+        if (app_state_get_mode() == APP_MODE_MAIN) {
+            app_state_set_command(&command);
+        } else {
+            publish_stop_command();
+        }
         vTaskDelayUntil(&next, pdMS_TO_TICKS(MAIN_TASK_PERIOD_MS));
     }
 }

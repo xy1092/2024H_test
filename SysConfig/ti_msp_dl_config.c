@@ -56,10 +56,7 @@ SYSCONFIG_WEAK void SYSCFG_DL_init(void)
     SYSCFG_DL_PWM_MOTOR_init();
     SYSCFG_DL_TIMER_CALC_init();
     SYSCFG_DL_I2C_MPU6050_init();
-    SYSCFG_DL_I2C_OLED_init();
     SYSCFG_DL_UART0_init();
-    SYSCFG_DL_UART_DBG_init();
-    SYSCFG_DL_UART_IMU_init();
     /* Ensure backup structures have no valid state */
 	gPWM_MOTORBackup.backupRdy 	= false;
 	gTIMER_CALCBackup.backupRdy 	= false;
@@ -98,20 +95,14 @@ SYSCONFIG_WEAK void SYSCFG_DL_initPower(void)
     DL_TimerA_reset(PWM_MOTOR_INST);
     DL_TimerA_reset(TIMER_CALC_INST);
     DL_I2C_reset(I2C_MPU6050_INST);
-    DL_I2C_reset(I2C_OLED_INST);
     DL_UART_Main_reset(UART0_INST);
-    DL_UART_Main_reset(UART_DBG_INST);
-    DL_UART_Main_reset(UART_IMU_INST);
 
     DL_GPIO_enablePower(GPIOA);
     DL_GPIO_enablePower(GPIOB);
     DL_TimerA_enablePower(PWM_MOTOR_INST);
     DL_TimerA_enablePower(TIMER_CALC_INST);
     DL_I2C_enablePower(I2C_MPU6050_INST);
-    DL_I2C_enablePower(I2C_OLED_INST);
     DL_UART_Main_enablePower(UART0_INST);
-    DL_UART_Main_enablePower(UART_DBG_INST);
-    DL_UART_Main_enablePower(UART_IMU_INST);
     delay_cycles(POWER_STARTUP_DELAY);
 }
 
@@ -133,29 +124,11 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
         DL_GPIO_WAKEUP_DISABLE);
     DL_GPIO_enableHiZ(GPIO_I2C_MPU6050_IOMUX_SDA);
     DL_GPIO_enableHiZ(GPIO_I2C_MPU6050_IOMUX_SCL);
-    DL_GPIO_initPeripheralInputFunctionFeatures(GPIO_I2C_OLED_IOMUX_SDA,
-        GPIO_I2C_OLED_IOMUX_SDA_FUNC, DL_GPIO_INVERSION_DISABLE,
-        DL_GPIO_RESISTOR_NONE, DL_GPIO_HYSTERESIS_DISABLE,
-        DL_GPIO_WAKEUP_DISABLE);
-    DL_GPIO_initPeripheralInputFunctionFeatures(GPIO_I2C_OLED_IOMUX_SCL,
-        GPIO_I2C_OLED_IOMUX_SCL_FUNC, DL_GPIO_INVERSION_DISABLE,
-        DL_GPIO_RESISTOR_NONE, DL_GPIO_HYSTERESIS_DISABLE,
-        DL_GPIO_WAKEUP_DISABLE);
-    DL_GPIO_enableHiZ(GPIO_I2C_OLED_IOMUX_SDA);
-    DL_GPIO_enableHiZ(GPIO_I2C_OLED_IOMUX_SCL);
 
     DL_GPIO_initPeripheralOutputFunction(
         GPIO_UART0_IOMUX_TX, GPIO_UART0_IOMUX_TX_FUNC);
     DL_GPIO_initPeripheralInputFunction(
         GPIO_UART0_IOMUX_RX, GPIO_UART0_IOMUX_RX_FUNC);
-    DL_GPIO_initPeripheralOutputFunction(
-        GPIO_UART_DBG_IOMUX_TX, GPIO_UART_DBG_IOMUX_TX_FUNC);
-    DL_GPIO_initPeripheralInputFunction(
-        GPIO_UART_DBG_IOMUX_RX, GPIO_UART_DBG_IOMUX_RX_FUNC);
-    DL_GPIO_initPeripheralOutputFunction(
-        GPIO_UART_IMU_IOMUX_TX, GPIO_UART_IMU_IOMUX_TX_FUNC);
-    DL_GPIO_initPeripheralInputFunction(
-        GPIO_UART_IMU_IOMUX_RX, GPIO_UART_IMU_IOMUX_RX_FUNC);
 
     DL_GPIO_initDigitalOutput(GPIO_MOTOR_PIN_AIN1_IOMUX);
 
@@ -165,20 +138,30 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
 
     DL_GPIO_initDigitalOutput(GPIO_MOTOR_PIN_BIN2_IOMUX);
 
-    DL_GPIO_initDigitalInputFeatures(GPIO_ENCODER_PIN_A1_IOMUX,
+    DL_GPIO_initDigitalOutput(GPIO_MOTOR_PIN_STBY_IOMUX);
+
+    DL_GPIO_initDigitalInput(GPIO_ENCODER_A_PIN_LEFT_A_IOMUX);
+
+    DL_GPIO_initDigitalInput(GPIO_ENCODER_A_PIN_LEFT_B_IOMUX);
+
+    DL_GPIO_initDigitalInputFeatures(GPIO_ENCODER_B_PIN_RIGHT_A_IOMUX,
 		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
 		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
-    DL_GPIO_initDigitalInputFeatures(GPIO_ENCODER_PIN_A2_IOMUX,
+    DL_GPIO_initDigitalInputFeatures(GPIO_ENCODER_B_PIN_RIGHT_B_IOMUX,
 		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
 		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
-    DL_GPIO_initDigitalInputFeatures(GPIO_ENCODER_PIN_B1_IOMUX,
-		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
+    DL_GPIO_initDigitalOutput(GPIO_LED_PIN_1_IOMUX);
+
+    DL_GPIO_initDigitalOutput(GPIO_LED_PIN_BEEP_IOMUX);
+
+    DL_GPIO_initDigitalInputFeatures(GPIO_Switch_Key_1_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
 		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
-    DL_GPIO_initDigitalInputFeatures(GPIO_ENCODER_PIN_B2_IOMUX,
-		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
+    DL_GPIO_initDigitalInputFeatures(GPIO_Switch_Key_2_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
 		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
     DL_GPIO_initDigitalInputFeatures(GPIO_TRM_PIN_OUT1_IOMUX,
@@ -209,54 +192,44 @@ SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
 		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
 		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
-    DL_GPIO_initDigitalOutput(GPIO_LED_PIN_1_IOMUX);
-
-    DL_GPIO_initDigitalOutput(GPIO_LED_PIN_2_IOMUX);
-
-    DL_GPIO_initDigitalOutput(GPIO_LED_PIN_BEEP_IOMUX);
-
-    DL_GPIO_initDigitalInputFeatures(GPIO_Switch_Key_1_IOMUX,
-		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
+    DL_GPIO_initDigitalInputFeatures(GPIO_RESERVED_MPU_INT_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
 		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
-    DL_GPIO_initDigitalInputFeatures(GPIO_Switch_Key_2_IOMUX,
-		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
-		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
+    DL_GPIO_initDigitalOutput(GPIO_RESERVED_US_TRIG_IOMUX);
 
-    DL_GPIO_initDigitalInputFeatures(GPIO_Switch_Key_3_IOMUX,
-		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
-		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
-
-    DL_GPIO_initDigitalInputFeatures(GPIO_Switch_Key_4_IOMUX,
-		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP,
+    DL_GPIO_initDigitalInputFeatures(GPIO_RESERVED_US_ECHO_IOMUX,
+		 DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
 		 DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
     DL_GPIO_clearPins(GPIOA, GPIO_LED_PIN_1_PIN |
-		GPIO_LED_PIN_2_PIN);
+		GPIO_RESERVED_US_TRIG_PIN);
     DL_GPIO_enableOutput(GPIOA, GPIO_LED_PIN_1_PIN |
-		GPIO_LED_PIN_2_PIN);
+		GPIO_RESERVED_US_TRIG_PIN);
+    DL_GPIO_setLowerPinsPolarity(GPIOA, DL_GPIO_PIN_0_EDGE_RISE_FALL |
+		DL_GPIO_PIN_1_EDGE_RISE_FALL);
+    DL_GPIO_clearInterruptStatus(GPIOA, GPIO_ENCODER_A_PIN_LEFT_A_PIN |
+		GPIO_ENCODER_A_PIN_LEFT_B_PIN);
+    DL_GPIO_enableInterrupt(GPIOA, GPIO_ENCODER_A_PIN_LEFT_A_PIN |
+		GPIO_ENCODER_A_PIN_LEFT_B_PIN);
     DL_GPIO_clearPins(GPIOB, GPIO_MOTOR_PIN_AIN1_PIN |
 		GPIO_MOTOR_PIN_AIN2_PIN |
 		GPIO_MOTOR_PIN_BIN1_PIN |
 		GPIO_MOTOR_PIN_BIN2_PIN |
+		GPIO_MOTOR_PIN_STBY_PIN |
 		GPIO_LED_PIN_BEEP_PIN);
     DL_GPIO_enableOutput(GPIOB, GPIO_MOTOR_PIN_AIN1_PIN |
 		GPIO_MOTOR_PIN_AIN2_PIN |
 		GPIO_MOTOR_PIN_BIN1_PIN |
 		GPIO_MOTOR_PIN_BIN2_PIN |
+		GPIO_MOTOR_PIN_STBY_PIN |
 		GPIO_LED_PIN_BEEP_PIN);
-    DL_GPIO_setLowerPinsPolarity(GPIOB, DL_GPIO_PIN_11_EDGE_RISE_FALL |
-		DL_GPIO_PIN_4_EDGE_RISE_FALL |
-		DL_GPIO_PIN_12_EDGE_RISE_FALL |
-		DL_GPIO_PIN_5_EDGE_RISE_FALL);
-    DL_GPIO_clearInterruptStatus(GPIOB, GPIO_ENCODER_PIN_A1_PIN |
-		GPIO_ENCODER_PIN_A2_PIN |
-		GPIO_ENCODER_PIN_B1_PIN |
-		GPIO_ENCODER_PIN_B2_PIN);
-    DL_GPIO_enableInterrupt(GPIOB, GPIO_ENCODER_PIN_A1_PIN |
-		GPIO_ENCODER_PIN_A2_PIN |
-		GPIO_ENCODER_PIN_B1_PIN |
-		GPIO_ENCODER_PIN_B2_PIN);
+    DL_GPIO_setUpperPinsPolarity(GPIOB, DL_GPIO_PIN_20_EDGE_RISE_FALL |
+		DL_GPIO_PIN_24_EDGE_RISE_FALL);
+    DL_GPIO_clearInterruptStatus(GPIOB, GPIO_ENCODER_B_PIN_RIGHT_A_PIN |
+		GPIO_ENCODER_B_PIN_RIGHT_B_PIN);
+    DL_GPIO_enableInterrupt(GPIOB, GPIO_ENCODER_B_PIN_RIGHT_A_PIN |
+		GPIO_ENCODER_B_PIN_RIGHT_B_PIN);
 
 }
 
@@ -493,33 +466,6 @@ SYSCONFIG_WEAK void SYSCFG_DL_I2C_MPU6050_init(void) {
 
 
 }
-static const DL_I2C_ClockConfig gI2C_OLEDClockConfig = {
-    .clockSel = DL_I2C_CLOCK_BUSCLK,
-    .divideRatio = DL_I2C_CLOCK_DIVIDE_1,
-};
-
-SYSCONFIG_WEAK void SYSCFG_DL_I2C_OLED_init(void) {
-
-    DL_I2C_setClockConfig(I2C_OLED_INST,
-        (DL_I2C_ClockConfig *) &gI2C_OLEDClockConfig);
-    DL_I2C_setAnalogGlitchFilterPulseWidth(I2C_OLED_INST,
-        DL_I2C_ANALOG_GLITCH_FILTER_WIDTH_50NS);
-    DL_I2C_enableAnalogGlitchFilter(I2C_OLED_INST);
-
-    /* Configure Controller Mode */
-    DL_I2C_resetControllerTransfer(I2C_OLED_INST);
-    /* Set frequency to 400000 Hz*/
-    DL_I2C_setTimerPeriod(I2C_OLED_INST, 9);
-    DL_I2C_setControllerTXFIFOThreshold(I2C_OLED_INST, DL_I2C_TX_FIFO_LEVEL_EMPTY);
-    DL_I2C_setControllerRXFIFOThreshold(I2C_OLED_INST, DL_I2C_RX_FIFO_LEVEL_BYTES_1);
-    DL_I2C_enableControllerClockStretching(I2C_OLED_INST);
-
-
-    /* Enable module */
-    DL_I2C_enableController(I2C_OLED_INST);
-
-
-}
 
 static const DL_UART_Main_ClockConfig gUART0ClockConfig = {
     .clockSel    = DL_UART_MAIN_CLOCK_BUSCLK,
@@ -556,74 +502,4 @@ SYSCONFIG_WEAK void SYSCFG_DL_UART0_init(void)
 
     DL_UART_Main_enable(UART0_INST);
 }
-static const DL_UART_Main_ClockConfig gUART_DBGClockConfig = {
-    .clockSel    = DL_UART_MAIN_CLOCK_BUSCLK,
-    .divideRatio = DL_UART_MAIN_CLOCK_DIVIDE_RATIO_1
-};
 
-static const DL_UART_Main_Config gUART_DBGConfig = {
-    .mode        = DL_UART_MAIN_MODE_NORMAL,
-    .direction   = DL_UART_MAIN_DIRECTION_TX_RX,
-    .flowControl = DL_UART_MAIN_FLOW_CONTROL_NONE,
-    .parity      = DL_UART_MAIN_PARITY_NONE,
-    .wordLength  = DL_UART_MAIN_WORD_LENGTH_8_BITS,
-    .stopBits    = DL_UART_MAIN_STOP_BITS_ONE
-};
-
-SYSCONFIG_WEAK void SYSCFG_DL_UART_DBG_init(void)
-{
-    DL_UART_Main_setClockConfig(UART_DBG_INST, (DL_UART_Main_ClockConfig *) &gUART_DBGClockConfig);
-
-    DL_UART_Main_init(UART_DBG_INST, (DL_UART_Main_Config *) &gUART_DBGConfig);
-    /*
-     * Configure baud rate by setting oversampling and baud rate divisors.
-     *  Target baud rate: 115200
-     *  Actual baud rate: 115190.78
-     */
-    DL_UART_Main_setOversampling(UART_DBG_INST, DL_UART_OVERSAMPLING_RATE_16X);
-    DL_UART_Main_setBaudRateDivisor(UART_DBG_INST, UART_DBG_IBRD_40_MHZ_115200_BAUD, UART_DBG_FBRD_40_MHZ_115200_BAUD);
-
-
-    /* Configure FIFOs */
-    DL_UART_Main_enableFIFOs(UART_DBG_INST);
-    DL_UART_Main_setRXFIFOThreshold(UART_DBG_INST, DL_UART_RX_FIFO_LEVEL_1_2_FULL);
-    DL_UART_Main_setTXFIFOThreshold(UART_DBG_INST, DL_UART_TX_FIFO_LEVEL_1_2_EMPTY);
-
-    DL_UART_Main_enable(UART_DBG_INST);
-}
-
-static const DL_UART_Main_ClockConfig gUART_IMUClockConfig = {
-    .clockSel    = DL_UART_MAIN_CLOCK_BUSCLK,
-    .divideRatio = DL_UART_MAIN_CLOCK_DIVIDE_RATIO_1
-};
-
-static const DL_UART_Main_Config gUART_IMUConfig = {
-    .mode        = DL_UART_MAIN_MODE_NORMAL,
-    .direction   = DL_UART_MAIN_DIRECTION_TX_RX,
-    .flowControl = DL_UART_MAIN_FLOW_CONTROL_NONE,
-    .parity      = DL_UART_MAIN_PARITY_NONE,
-    .wordLength  = DL_UART_MAIN_WORD_LENGTH_8_BITS,
-    .stopBits    = DL_UART_MAIN_STOP_BITS_ONE
-};
-
-SYSCONFIG_WEAK void SYSCFG_DL_UART_IMU_init(void)
-{
-    DL_UART_Main_setClockConfig(UART_IMU_INST, (DL_UART_Main_ClockConfig *) &gUART_IMUClockConfig);
-
-    DL_UART_Main_init(UART_IMU_INST, (DL_UART_Main_Config *) &gUART_IMUConfig);
-    /*
-     * Configure baud rate by setting oversampling and baud rate divisors.
-     *  Target baud rate: 115200
-     *  Actual baud rate: 115190.78
-     */
-    DL_UART_Main_setOversampling(UART_IMU_INST, DL_UART_OVERSAMPLING_RATE_16X);
-    DL_UART_Main_setBaudRateDivisor(UART_IMU_INST, UART_IMU_IBRD_40_MHZ_115200_BAUD, UART_IMU_FBRD_40_MHZ_115200_BAUD);
-
-
-    /* Configure FIFOs */
-    DL_UART_Main_enableFIFOs(UART_IMU_INST);
-    DL_UART_Main_setRXFIFOThreshold(UART_IMU_INST, DL_UART_RX_FIFO_LEVEL_1_2_FULL);
-    DL_UART_Main_setTXFIFOThreshold(UART_IMU_INST, DL_UART_TX_FIFO_LEVEL_1_2_EMPTY);
-
-    DL_UART_Main_enable(UART_IMU_INST);
-}

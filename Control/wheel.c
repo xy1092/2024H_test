@@ -1,5 +1,9 @@
 #include "wheel.h"
 
+#define WHEEL_CLOSED_LOOP_MAX_DUTY 0.45f
+#define WHEEL_FEEDBACK_SIGN_GUARD_MPS 0.03f
+#define WHEEL_FEEDBACK_SIGN_GUARD_MIN_DUTY 0.10f
+
 static float clampf(float value, float min_value, float max_value)
 {
     if (value < min_value) {
@@ -63,12 +67,36 @@ void Wheel_ControlStep(wheel_t *wheel, float dt_s)
         return;
     }
 
+    if (((wheel->target_speed_mps > WHEEL_FEEDBACK_SIGN_GUARD_MPS) &&
+         (wheel->measured_speed_mps < -WHEEL_FEEDBACK_SIGN_GUARD_MPS)) ||
+        ((wheel->target_speed_mps < -WHEEL_FEEDBACK_SIGN_GUARD_MPS) &&
+         (wheel->measured_speed_mps > WHEEL_FEEDBACK_SIGN_GUARD_MPS))) {
+        float guard_duty;
+        float guard_magnitude;
+
+        Pid_Reset(&wheel->speed_pid);
+        guard_duty = wheel->cfg.speed_ff_gain * wheel->target_speed_mps;
+        guard_magnitude = (guard_duty >= 0.0f) ? guard_duty : -guard_duty;
+        if (guard_magnitude < WHEEL_FEEDBACK_SIGN_GUARD_MIN_DUTY) {
+            guard_duty = (guard_duty >= 0.0f)
+                             ? WHEEL_FEEDBACK_SIGN_GUARD_MIN_DUTY
+                             : -WHEEL_FEEDBACK_SIGN_GUARD_MIN_DUTY;
+        }
+        Motor_SetDuty(wheel->motor,
+                      clampf(guard_duty,
+                             -WHEEL_CLOSED_LOOP_MAX_DUTY,
+                             WHEEL_CLOSED_LOOP_MAX_DUTY));
+        return;
+    }
+
     pid_output = Pid_Update(&wheel->speed_pid,
                             wheel->target_speed_mps,
                             wheel->measured_speed_mps,
                             dt_s);
     feedforward = wheel->cfg.speed_ff_gain * wheel->target_speed_mps;
-    duty = clampf(pid_output + feedforward, -1.0f, 1.0f);
+    duty = clampf(pid_output + feedforward,
+                  -WHEEL_CLOSED_LOOP_MAX_DUTY,
+                  WHEEL_CLOSED_LOOP_MAX_DUTY);
     Motor_SetDuty(wheel->motor, duty);
 }
 

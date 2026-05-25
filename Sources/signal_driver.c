@@ -49,9 +49,9 @@ static signal_state_t s_signal;
 static void set_led(uint8_t on)
 {
     if (on != 0u) {
-        DL_GPIO_setPins(GPIO_LED_PIN_2_PORT, GPIO_LED_PIN_2_PIN);
+        DL_GPIO_setPins(GPIO_LED_PIN_1_PORT, GPIO_LED_PIN_1_PIN);
     } else {
-        DL_GPIO_clearPins(GPIO_LED_PIN_2_PORT, GPIO_LED_PIN_2_PIN);
+        DL_GPIO_clearPins(GPIO_LED_PIN_1_PORT, GPIO_LED_PIN_1_PIN);
     }
 }
 
